@@ -18,7 +18,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -450,22 +449,23 @@ fun AppleMusicPlayer(
         // 所以在根节点旁听点击：Initial 阶段读取、不消费，命中封面区就进歌词。
         val coverBottomPx = visualTop + visualSize
         val coverTapSlackPx = with(density) { 12.dp.toPx() }
-        val headerTapSlackPx = with(density) { 10.dp.toPx() }
+        val headerTapSlackPx = with(density) { 20.dp.toPx() }
         val coverTapModifier = rememberTapObserver(
             onTap = { offset, _ ->
-                if (state.isExpanded) {
-                    if (overlayHandler.detailsVisible.value) {
-                        // 歌词态：左上角那张收起来的小封面现在是「回封面」按钮，
-                        // 和「点大封面进歌词」完全对称，也不必去赌歌词行之间有没有空隙。
-                        val inHeader = offset.x >= headerStart - headerTapSlackPx &&
-                            offset.x <= headerStart + headerSize + headerTapSlackPx &&
-                            offset.y >= headerTop - headerTapSlackPx &&
-                            offset.y <= headerTop + headerSize + headerTapSlackPx
-                        if (inHeader) overlayHandler.showLyrics()
-                    } else if (offset.y <= coverBottomPx + coverTapSlackPx) {
-                        // 用 selectPanel 而非 toggle：点封面必定进入歌词。
-                        overlayHandler.selectPanel(PlayerPanel.Lyrics)
-                    }
+                if (!state.isExpanded) {
+                    // 折叠态：只有点在 mini 封面本身才展开，避免吞掉播放条上的按钮。
+                    if (visualBounds.contains(offset)) state.expandSoft()
+                } else if (overlayHandler.detailsVisible.value) {
+                    // 歌词态：左上角那张收起来的小封面现在是「回封面」按钮，
+                    // 和「点大封面进歌词」完全对称，也不必去赌歌词行之间有没有空隙。
+                    val inHeader = offset.x >= headerStart - headerTapSlackPx &&
+                        offset.x <= headerStart + headerSize + headerTapSlackPx &&
+                        offset.y >= headerTop - headerTapSlackPx &&
+                        offset.y <= headerTop + headerSize + headerTapSlackPx
+                    if (inHeader) overlayHandler.showLyrics()
+                } else if (offset.y <= coverBottomPx + coverTapSlackPx) {
+                    // 用 selectPanel 而非 toggle：点封面必定进入歌词。
+                    overlayHandler.selectPanel(PlayerPanel.Lyrics)
                 }
             },
             onLongPress = { offset, _ ->
@@ -609,25 +609,9 @@ fun AppleMusicPlayer(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
-                        // 透明手势层盖在封面（含动态封面的 TextureView）之上：点封面看歌词，长按看大图。
-                        // 放在最后一个子项，命中优先级最高，避免被原生视图吃掉点击。
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .combinedClickable(
-                                    onClick = {
-                                        if (!state.isExpanded) {
-                                            state.expandSoft()
-                                        } else {
-                                            // 直接用 selectPanel 而非 toggle，保证「点封面必进歌词」。
-                                            overlayHandler.selectPanel(PlayerPanel.Lyrics)
-                                        }
-                                    },
-                                    onLongClick = {
-                                        if (state.isExpanded) showFullImage = true
-                                    },
-                                )
-                        )
+                        // 手势统一由根节点的 TapObserver 处理（折叠态展开、点封面进歌词、
+                        // 歌词态点小封面回封面、长按看大图）。这里不再叠透明点击层：
+                        // 那层会跟着封面缩成 52dp 并继续消费点击，导致「回封面」刚切走又被切回歌词。
                     }
                 }
             },
