@@ -122,7 +122,7 @@ internal fun SettingsCategories(selectedRoute: String? = null, compact: Boolean 
                     onSelect(Screen.Update)
                 }
                 SettingsDivider()
-                SettingRow(Screen.About.route, "关于 Mei", null, Icons.Rounded.Info, MeiCategory.About) {
+                SettingRow(Screen.About.route, "关于 NetMusic", null, Icons.Rounded.Info, MeiCategory.About) {
                     onSelect(Screen.About)
                 }
             }

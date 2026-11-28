@@ -49,6 +49,7 @@ import com.ljyh.mei.BuildConfig
 import com.ljyh.mei.R
 import com.ljyh.mei.constants.DevModeKey
 import com.ljyh.mei.constants.Github
+import com.ljyh.mei.constants.UpstreamGithub
 import com.ljyh.mei.ui.component.glass.MeiPinnedLazyPage
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.local.LocalNavController
@@ -74,7 +75,7 @@ fun AboutScreen() {
                 Spacer(Modifier.height(16.dp))
                 Image(
                     painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Mei Logo",
+                    contentDescription = "NetMusic Logo",
                     modifier = Modifier
                         .size(80.dp)
                         .clip(RoundedCornerShape(20.dp))
@@ -89,7 +90,7 @@ fun AboutScreen() {
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "Mei",
+                    text = "NetMusic",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -143,6 +144,12 @@ fun AboutScreen() {
             AboutSegmentedGroup {
                 AboutActionItem(
                     icon = Icons.Rounded.Source,
+                    title = "Mei（上游项目）",
+                    subtitle = "NetMusic 基于此项目二次开发 · ljyh223",
+                    onClick = { openUrl(context, UpstreamGithub) },
+                )
+                AboutActionItem(
+                    icon = Icons.Rounded.Source,
                     title = "MeiloX",
                     subtitle = "迷你播放器与底栏交互参考",
                     onClick = { openUrl(context, "https://github.com/NEORUAA/MeiloX") },
@@ -178,12 +185,12 @@ fun AboutScreen() {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(48.dp))
                 Text(
-                    text = "Mei · ${LocalDate.now().year}",
+                    text = "NetMusic · ${LocalDate.now().year}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    text = "基于 Jetpack Compose 构建",
+                    text = "基于 Mei 开源项目 · Apache License 2.0",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
                 )

@@ -268,7 +268,7 @@ fun EqualizerSettingScreen(scrollBehavior: TopAppBarScrollBehavior) {
             val reverb = ReverbProfileCodec.decode(
                 context.dataStore.data.first()[ReverbProfileKey]
             ) ?: ReverbProfile.Off
-            val bundle = TuningBundle(currentPreset?.name ?: "Mei 调音", profile, reverb)
+            val bundle = TuningBundle(currentPreset?.name ?: "NetMusic 调音", profile, reverb)
             val text = TuningBundleCodec.encode(bundle)
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
