@@ -133,10 +133,28 @@ fun LibraryBrowseLayout(
     }
 
     val composition = remember(data) { data?.dashboardSelection() }
+    val created = remember(data) { data?.createdPlaylistOverview().orEmpty() }
     val collected = remember(data) { data?.playlistsIn(LibraryCollection.Collected).orEmpty() }
     val createdLimit = if (tablet) 8 else 4
     val remainingLimit = createdLimit - (if (composition?.topCreated != null) 1 else 0)
     val collectedLimit = if (tablet) 8 else 6
+    // 平板分支此前不读「音乐库首页布局」里的勾选与顺序，只按智能排序渲染；这里统一按配置挑，
+    // 未配置（pinned 为 null）时仍沿用原来的智能排序与前 N 条限制。
+    val tabletCreatedShown = remember(pinned, created, composition, remainingLimit) {
+        val pinnedCreated = pinned?.created
+        if (pinnedCreated == null) {
+            composition?.remainingCreated.orEmpty().take(remainingLimit)
+        } else {
+            // dashboard 顶部那张固定展示第一个创建的歌单，网格里跳过它避免重复。
+            val topId = composition?.topCreated?.id
+            pickPinned(pinnedCreated, created) { it.id }.filter { it.id != topId }
+        }
+    }
+    val tabletCollectedShown = remember(pinned, collected, collectedLimit) {
+        val pinnedCollected = pinned?.collected
+        if (pinnedCollected == null) collected.take(collectedLimit)
+        else pickPinned(pinnedCollected, collected) { it.id }
+    }
     val loading = state is LibraryUiState.Loading || data?.let {
         it.playlistsLoading && it.createdPlaylists.isEmpty() && it.collectedPlaylists.isEmpty()
     } == true
@@ -155,8 +173,8 @@ fun LibraryBrowseLayout(
         } else 2
         val columns =
             if (tablet) ((maxWidth - gutter * 2 + 16.dp) / 184.dp).toInt().coerceIn(2, 6) else 2
-        val createdRows = remember(composition, remainingLimit, columns) {
-            composition?.remainingCreated.orEmpty().take(remainingLimit).chunked(columns)
+        val createdRows = remember(tabletCreatedShown, columns) {
+            tabletCreatedShown.chunked(columns)
         }
         CompositionLocalProvider(
             LocalMeiHazeState provides source,
@@ -274,10 +292,13 @@ fun LibraryBrowseLayout(
                                                 modifier = Modifier.padding(rowPadding)
                                             ) { onOpenCollection(LibraryCollection.Created) }
                                         }
-                                        if (composition?.remainingCreated.isNullOrEmpty() && composition?.topCreated == null) item(
+                                        if (createdRows.isEmpty() && composition?.topCreated == null) item(
                                             key = "created_empty"
                                         ) {
-                                            LibraryEmptyLabel("还没有创建歌单", Modifier.padding(rowPadding))
+                                            LibraryEmptyLabel(
+                                                if (created.isEmpty()) "还没有创建歌单" else "未选择要显示的歌单",
+                                                Modifier.padding(rowPadding)
+                                            )
                                         }
                                         items(createdRows, key = { "created_row_${it.first().id}" }) { row ->
                                             Row(
@@ -310,13 +331,15 @@ fun LibraryBrowseLayout(
                                         }
                                         if (collected.isEmpty()) item(key = "collected_empty") {
                                             LibraryEmptyLabel("还没有收藏歌单", Modifier.padding(rowPadding))
+                                        } else if (tabletCollectedShown.isEmpty()) item(key = "collected_empty") {
+                                            LibraryEmptyLabel("未选择要显示的收藏歌单", Modifier.padding(rowPadding))
                                         } else item(key = "collected_shelf") {
                                             LazyRow(
                                                 contentPadding = rowPadding,
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
                                                 items(
-                                                    collected.take(collectedLimit),
+                                                    tabletCollectedShown,
                                                     key = { it.id }) { playlist ->
                                                     ArtworkCard(
                                                         playlist.title,
