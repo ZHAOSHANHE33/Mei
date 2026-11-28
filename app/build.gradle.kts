@@ -35,6 +35,17 @@ android {
         }
     }
 
+    // CI 用仓库内固定的 debug keystore 显式签名，保证跨构建签名一致、可覆盖安装。
+    // workflow 会先把 android/debug.keystore.b64 解码到 android/debug.keystore。
+    signingConfigs {
+        create("ciDebug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -44,9 +55,10 @@ android {
                 "proguard-rules.pro"
             )
         }
-        // CI 用 debug 签名（固定 AGP key，可覆盖安装），但启用与 release 相同的代码/资源压缩，
-        // 把包体从 ~128MB 瘦到 ~25MB；proguard 规则与 release 共用，避免序列化类被裁掉。
+        // CI 用固定签名 + 与 release 相同的代码/资源压缩，把包体从 ~128MB 瘦到 ~25MB；
+        // proguard 规则与 release 共用，避免序列化类被裁掉。
         debug {
+            signingConfig = signingConfigs.getByName("ciDebug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

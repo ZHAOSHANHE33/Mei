@@ -62,13 +62,11 @@ jobs:
 
       - name: Use fixed debug keystore for stable signing
         run: |
-          # AGP 默认在 ~/.android/debug.keystore；CI runner 每次全新会随机生成，
-          # 导致签名变化无法覆盖安装。用仓库内固定 keystore 保证每次签名一致。
-          mkdir -p "$HOME/.android"
-          base64 -d android/debug.keystore.b64 > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-          echo "Fixed debug keystore installed, sha256:"
-          sha256sum "$HOME/.android/debug.keystore"
+          # build.gradle.kts 的 signingConfig 指向 app/debug.keystore，显式固定签名，
+          # 彻底绕开 AGP 随机生成的默认 debug key，保证跨构建签名一致、可覆盖安装。
+          base64 -d android/debug.keystore.b64 > app/debug.keystore
+          echo "app/debug.keystore installed:"
+          sha256sum app/debug.keystore
 
       - name: Build arm64 and x86_64 debug APKs
         run: bash ./gradlew --no-daemon -PmeiAbiSplits=true :app:assembleDebug
@@ -77,23 +75,36 @@ jobs:
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
         run: |
-          mkdir -p build-artifacts
+          mkdir -p build-artifacts/arm64 build-artifacts/x86_64
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           count=0
           for apk in app/build/outputs/apk/debug/*.apk; do
             [ -f "$apk" ] || continue
             "$apksigner" verify "$apk"
             name=$(basename "$apk")
-            cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}"
+            case "$name" in
+              *arm64*) cp "$apk" "build-artifacts/arm64/${ARTIFACT_NAME}_${name}" ;;
+              *x86_64*) cp "$apk" "build-artifacts/x86_64/${ARTIFACT_NAME}_${name}" ;;
+              *) cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}" ;;
+            esac
             echo "Prepared ${name}"
             count=$((count+1))
           done
           if [ "$count" -eq 0 ]; then echo "No debug APK produced"; exit 1; fi
-          ls -lh build-artifacts/
+          ls -lhR build-artifacts/
 
       - uses: actions/upload-artifact@v4
+        if: hashFiles('build-artifacts/arm64/*.apk') != ''
         with:
-          name: ${{ steps.metadata.outputs.name }}
-          path: build-artifacts/*
+          name: ${{ steps.metadata.outputs.name }}_arm64
+          path: build-artifacts/arm64/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('build-artifacts/x86_64/*.apk') != ''
+        with:
+          name: ${{ steps.metadata.outputs.name }}_x86_64
+          path: build-artifacts/x86_64/*
           if-no-files-found: error
           retention-days: 14
