@@ -1,0 +1,129 @@
+name: Sync Upstream (Godwin9527/Mei)
+
+# 定时检查直接上游 Godwin9527/Mei，有新提交时：
+#   - 能干净合并 → 自动建分支 + 开 PR，等一键合并
+#   - 有冲突     → 不动任何分支，开 Issue 列出冲突文件
+# 也可在 Actions 页面手动 Run workflow 立即检查。
+
+on:
+  schedule:
+    # 每天 03:00 UTC（北京时间 11:00）检查一次
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UPSTREAM_REPO: Godwin9527/Mei
+      UPSTREAM_BRANCH: main
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+
+      - name: Check upstream for new commits
+        id: check
+        run: |
+          git fetch --no-tags "upstream" "${UPSTREAM_BRANCH}"
+          if git merge-base --is-ancestor "upstream/${UPSTREAM_BRANCH}" HEAD; then
+            echo "已经包含上游全部提交，无需同步。"
+            echo "has_update=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_update=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "upstream_sha=$(git rev-parse --short=8 "upstream/${UPSTREAM_BRANCH}")"
+            echo "date=$(date +%Y%m%d)"
+          } >> "$GITHUB_OUTPUT"
+          echo "上游新增提交："
+          git log --oneline "HEAD..upstream/${UPSTREAM_BRANCH}" | head -40
+
+      - name: Merge upstream into sync branch
+        id: merge
+        if: steps.check.outputs.has_update == 'true'
+        run: |
+          BRANCH="sync/upstream-${{ steps.check.outputs.date }}"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          git switch -C "${BRANCH}"
+          if git merge --no-edit "upstream/${UPSTREAM_BRANCH}"; then
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            echo "合并成功，无冲突。"
+          else
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+            git diff --name-only --diff-filter=U > conflict-files.txt || true
+            echo "存在冲突的文件："
+            cat conflict-files.txt
+            git merge --abort || true
+          fi
+
+      - name: Open pull request when merge is clean
+        if: steps.merge.outputs.conflict == 'false'
+        run: |
+          BRANCH="${{ steps.merge.outputs.branch }}"
+          git push -u origin "${BRANCH}" --force
+          if [ "$(gh pr list --head "${BRANCH}" --state open --json number --jq 'length')" -gt 0 ]; then
+            echo "该分支已有未合并的 PR，跳过创建。"
+            exit 0
+          fi
+          gh pr create \
+            --base main \
+            --head "${BRANCH}" \
+            --title "同步上游 Godwin9527/Mei（${{ steps.check.outputs.upstream_sha }}）" \
+            --body "$(printf '%s\n' \
+              "自动同步 [Godwin9527/Mei](https://github.com/${UPSTREAM_REPO}) 的最新提交，本次合并无冲突。" \
+              "" \
+              "**合并前请确认：**" \
+              "- [ ] 云盘播放、平板播客入口、平板音乐库排序仍生效（这三处与上游改动区域重叠，最容易被语义覆盖）" \
+              "- [ ] 合并后递增 \`app/build.gradle.kts\` 的 versionCode / versionName" \
+              "- [ ] 合并推送会自动触发编译，编译通过后再发布 Release" \
+              "" \
+              "合并本 PR 即完成同步。" \
+            )"
+
+      - name: Open issue when merge conflicts
+        if: steps.merge.outputs.conflict == 'true'
+        run: |
+          TITLE="上游有更新但存在冲突（${{ steps.check.outputs.date }}）"
+          if [ "$(gh issue list --state open --search "${TITLE} in:title" --json number --jq 'length')" -gt 0 ]; then
+            echo "已有同类 issue，跳过创建。"
+            exit 0
+          fi
+          CONFLICTS=$(sed 's/^/- `/' conflict-files.txt | sed 's/$/`/')
+          gh issue create \
+            --title "${TITLE}" \
+            --body "$(printf '%s\n' \
+              "上游 [Godwin9527/Mei](https://github.com/${UPSTREAM_REPO}) 有新提交（\`${{ steps.check.outputs.upstream_sha }}\`），但与本分支的定制改动冲突，已自动放弃本次合并，**仓库未做任何改动**。" \
+              "" \
+              "冲突文件：" \
+              "" \
+              "${CONFLICTS}" \
+              "" \
+              "处理方式：本地执行" \
+              "" \
+              '```bash' \
+              "git fetch upstream && git merge upstream/main" \
+              '```' \
+              "" \
+              "解决冲突后推送并递增版本号即可。" \
+            )"

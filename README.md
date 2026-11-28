@@ -2,7 +2,7 @@
 
 # NetMusic
 
-基于 [Mei](https://github.com/ljyh223/Mei) 二次开发的网易云音乐第三方播放器（Android）
+基于 [Godwin9527/Mei](https://github.com/Godwin9527/Mei)（其源自 [ljyh223/Mei](https://github.com/ljyh223/Mei)）二次开发的网易云音乐第三方播放器（Android）
 
 <img src="./screenshot/logo.png" width="120px" style="border-radius:12px"/>
 
@@ -15,7 +15,7 @@
 
 ## 关于 NetMusic
 
-NetMusic 是 [Mei](https://github.com/ljyh223/Mei) 的个人定制分支，保留上游完整的播放、歌词、音源与界面能力，并在此之上做了本仓库自用的功能补充与问题修复。
+NetMusic 是 [Godwin9527/Mei](https://github.com/Godwin9527/Mei) 的个人定制分支，而 Godwin9527/Mei 又源自原作者 [ljyh223/Mei](https://github.com/ljyh223/Mei)。本分支保留上游完整的播放、歌词、音源与界面能力，并在此之上做了本仓库自用的功能补充与问题修复。
 
 上游 Mei 面向 Android 的音乐播放器，围绕日常听歌、歌单管理和歌词阅读设计，支持手机和平板并根据可用空间调整页面布局。本分支沿用这套架构，改动集中在「云盘播放」「平板体验」「构建发布」三块，详细清单见下一节。
 
@@ -39,6 +39,30 @@ NetMusic 是 [Mei](https://github.com/ljyh223/Mei) 的个人定制分支，保�
 - **固定签名**：CI 改用仓库内固定的 keystore 签名（此前 GitHub Actions 每次运行都会重新生成 debug keystore，导致签名变化、无法覆盖安装、应用私有数据被清空）。签名固定后，升级可直接覆盖安装，播放记录与订阅不再丢失。
 - **产物按 ABI 拆分**：构建产物拆分为 `arm64-v8a` 与 `x86_64` 两个独立下载项，按需下载，不必同时下载另一架构。
 - **应用标识调整**：应用名称改为 NetMusic，启动图标替换为自定义图标。
+
+## 同步上游
+
+上游发布新版本时，有三种方式把改动合进来，按自动化程度从低到高排列：
+
+**1. GitHub 网页「Sync fork」（最简单）**
+
+仓库首页点 `Sync fork` → `Update branch`。适用于上游改动与本分支改动没有冲突的情况。
+
+**2. 定时自动检查（已内置）**
+
+`.github/workflows/sync-upstream.yml` 每天自动检查一次 `Godwin9527/Mei`：
+
+- 没有新提交 → 直接跳过，不产生任何噪音；
+- 有新提交且能干净合并 → 自动创建分支并开一个名为「同步上游」的 PR，等一键合并；
+- 有新提交但存在冲突 → 不改动任何分支，开一个 Issue 列出冲突文件，等待手动处理。
+
+也可以在 Actions 页面手动点 `Run workflow` 立即检查一次。
+
+**3. 全自动合并（不推荐，默认不开启）**
+
+如果希望上游有新提交就直接合并到 `main`，把 `sync-upstream.yml` 里的开 PR 步骤换成直接 `git push origin HEAD:main` 即可。本项目保留了人工确认这一步：上游改动常与「云盘播放」「平板布局」两处定制重叠，自动合并有可能语义上覆盖掉定制逻辑而编译仍能通过，编译不报错但功能退化。
+
+合并上游后如需要发新版：递增 `app/build.gradle.kts` 中的 `versionCode` / `versionName`，推送到 `main` 即会触发编译，随后发布 Release，应用内「检查更新」即可覆盖安装。
 
 ## 功能与特色（继承自上游）
 
@@ -120,11 +144,12 @@ NetMusic 是 [Mei](https://github.com/ljyh223/Mei) 的个人定制分支，保�
 
 ## 开源致谢
 
-本项目基于 [ljyh223/Mei](https://github.com/ljyh223/Mei) 二次开发，感谢原作者及所有上游贡献者。上游项目采用 [Apache License 2.0](LICENSE)，本分支同样遵循该协议。
+本项目基于 [Godwin9527/Mei](https://github.com/Godwin9527/Mei) 二次开发，Godwin9527/Mei 又基于原作者 [ljyh223/Mei](https://github.com/ljyh223/Mei)。感谢两位作者及所有上游贡献者。上游项目采用 [Apache License 2.0](LICENSE)，本分支同样遵循该协议。
 
 上游及其他项目：
 
-- [Mei](https://github.com/ljyh223/Mei)：本项目的基础项目。
+- [Godwin9527/Mei](https://github.com/Godwin9527/Mei)：本分支的直接上游，云盘、平板布局、播客等能力均来自这里。Godwin9527 持续发布 2.3.x 版本，本仓库跟随其更新。
+- [ljyh223/Mei](https://github.com/ljyh223/Mei)：Mei 的原创项目，本项目的根源。
 - [amll-ttml-db](https://github.com/Steve-xmh/amll-ttml-db)：歌词数据。
 - [accompanist-lyrics-ui](https://github.com/6xingyv/accompanist-lyrics-ui.git)：歌词组件。
 - [qrcDecrypt](https://github.com/TLittlePrince/qrcDecrypt)：QRC 解密算法。
@@ -138,4 +163,4 @@ NetMusic 是 [Mei](https://github.com/ljyh223/Mei) 的个人定制分支，保�
 
 NetMusic 是基于 Mei 的个人定制分支，持续跟进上游并维护自用改动。
 
-NetMusic 2026 · 基于 Mei（梅）
+NetMusic 2026 · 基于 Mei（Godwin9527）· 原创作者 ljyh223

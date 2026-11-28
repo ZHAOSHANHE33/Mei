@@ -49,6 +49,7 @@ import com.ljyh.mei.BuildConfig
 import com.ljyh.mei.R
 import com.ljyh.mei.constants.DevModeKey
 import com.ljyh.mei.constants.Github
+import com.ljyh.mei.constants.OriginalGithub
 import com.ljyh.mei.constants.UpstreamGithub
 import com.ljyh.mei.ui.component.glass.MeiPinnedLazyPage
 import com.ljyh.mei.ui.component.layout.meiPageGutter
@@ -144,9 +145,15 @@ fun AboutScreen() {
             AboutSegmentedGroup {
                 AboutActionItem(
                     icon = Icons.Rounded.Source,
-                    title = "Mei（上游项目）",
-                    subtitle = "NetMusic 基于此项目二次开发 · ljyh223",
+                    title = "Mei（直接上游）",
+                    subtitle = "NetMusic 基于此项目二次开发 · Godwin9527",
                     onClick = { openUrl(context, UpstreamGithub) },
+                )
+                AboutActionItem(
+                    icon = Icons.Rounded.Source,
+                    title = "Mei（原创作者）",
+                    subtitle = "Godwin9527/Mei 的上游根项目 · ljyh223",
+                    onClick = { openUrl(context, OriginalGithub) },
                 )
                 AboutActionItem(
                     icon = Icons.Rounded.Source,

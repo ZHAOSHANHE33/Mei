@@ -2,6 +2,14 @@ name: Beta Build (NetMusic Debug)
 
 on:
   workflow_dispatch:
+  # 合并上游同步 PR 或日常推送时自动编译；纯文档改动不触发
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'screenshot/**'
 
 permissions:
   contents: read
