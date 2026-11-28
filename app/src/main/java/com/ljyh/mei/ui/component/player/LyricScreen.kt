@@ -31,6 +31,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -49,6 +50,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.Font
@@ -77,6 +79,7 @@ import com.ljyh.mei.playback.PlayerConnection
 import com.ljyh.mei.playback.SmoothPlaybackPosition
 import com.ljyh.mei.ui.model.LyricData
 import com.ljyh.mei.ui.model.LyricSource
+import com.ljyh.mei.ui.component.utils.rememberTapObserver
 import com.ljyh.mei.ui.theme.SFPro
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
@@ -90,6 +93,7 @@ import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.LyricsFade
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -249,16 +253,31 @@ fun LyricScreen(
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection)
     ) {
+        val tapScope = rememberCoroutineScope()
+        val tapDensity = LocalDensity.current
+        // 右下角是「换歌词源 / 返回控制」按钮，落在这一块不算点空白。
+        val badgeWidthGuard = with(tapDensity) { 96.dp.toPx() }
+        val badgeHeightGuard = with(tapDensity) { 200.dp.toPx() }
+        val blankTapModifier = rememberTapObserver(
+            onTap = { position, area ->
+                val onBadge = area.width > 0 &&
+                    position.x > area.width - badgeWidthGuard &&
+                    position.y > area.height - badgeHeightGuard
+                if (!onBadge) {
+                    // 行点击由歌词库在 Main 阶段回调，等一小会儿再判定，
+                    // 避免把「点某句歌词」误当成「点空白」。
+                    tapScope.launch {
+                        delay(140L)
+                        if (System.currentTimeMillis() - lastLineTapAt > 240L) blankTapState()
+                    }
+                }
+            },
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = {
-                        // 命中歌词行的点击会被行内手势消费并打上时间戳，这里只接管真正的空白点击。
-                        if (System.currentTimeMillis() - lastLineTapAt > 250L) blankTapState()
-                    })
-                }
+                .then(blankTapModifier)
         ) {
             if (lyricData.lyricLine.lines.isNotEmpty()) {
                 key(System.identityHashCode(lyricData.lyricLine)) {

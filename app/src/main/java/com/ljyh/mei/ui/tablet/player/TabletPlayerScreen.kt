@@ -42,6 +42,7 @@ import com.ljyh.mei.ui.component.player.overlay.*
 import com.ljyh.mei.ui.component.player.sheet.PlaylistContent
 import com.ljyh.mei.ui.component.player.state.PlayerStateContainer
 import com.ljyh.mei.ui.component.sheet.*
+import com.ljyh.mei.ui.component.utils.rememberTapObserver
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
@@ -193,8 +194,15 @@ internal fun TabletPlayerScreen(
                     ),
                     slots = TabletPlayerSlots(
                         artwork = { artworkModifier ->
+                            // 封面里挂着 detectTapGestures（长按看大图）和横滑切歌，它们会消费点击，
+                            // 所以这里同样用旁听式手势：点封面进歌词。
+                            val coverTap = rememberTapObserver(onTap = { _, _ ->
+                                if (sheet.isExpanded && !overlays.detailsVisible.value) {
+                                    overlays.selectPanel(PlayerPanel.Lyrics)
+                                }
+                            })
                             TabletPlayerArtwork(metadata, playing, activeDynamicCover,
-                                artworkModifier.onGloballyPositioned {
+                                artworkModifier.then(coverTap).onGloballyPositioned {
                                     artworkBounds = Rect(it.positionInRoot(), it.size.toSize())
                                 }.graphicsLayer { alpha = if (sharedArtworkVisible) 0f else 1f },
                                 onPainterReady = { url, painter -> if (url == coverUrl) fullArtwork = url to painter },
@@ -247,6 +255,7 @@ internal fun TabletPlayerScreen(
                                                 bottomFade = LyricsFade.Fraction(if (shortWindowLayout) .10f else .2f),
                                                 lyricsVerticalPadding = if (shortWindowLayout) 0.dp else 8.dp,
                                                 onBackToControls = if (shortWindowLayout) ::showNowPlaying else null,
+                                                onBlankTap = ::showNowPlaying,
                                             )
                                             PlayerPanel.Queue -> PlaylistContent(
                                                 onDismiss = ::showNowPlaying, modifier = panelModifier,

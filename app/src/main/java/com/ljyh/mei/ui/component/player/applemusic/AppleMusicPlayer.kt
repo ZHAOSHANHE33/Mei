@@ -110,6 +110,7 @@ import com.ljyh.mei.ui.component.sheet.BottomSheetMorphSpec
 import com.ljyh.mei.ui.component.sheet.BottomSheetState
 import com.ljyh.mei.ui.component.sheet.HorizontalSwipeDirection
 import com.ljyh.mei.ui.component.utils.lerp
+import com.ljyh.mei.ui.component.utils.rememberTapObserver
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
@@ -445,9 +446,30 @@ fun AppleMusicPlayer(
         val mShadowElevation = 16.dp * shadowAlpha * (1f - edgeExtensionAlpha)
 
         // --- 3. UI Structure ---
+        // 封面区实际上由原生 TextureView（动态封面）承载，挂在子节点上的点击会被它吃掉，
+        // 所以在根节点旁听点击：Initial 阶段读取、不消费，命中封面区就进歌词。
+        val coverBottomPx = visualTop + visualSize
+        val coverTapSlackPx = with(density) { 12.dp.toPx() }
+        val coverTapModifier = rememberTapObserver(
+            onTap = { offset, _ ->
+                if (state.isExpanded && !overlayHandler.detailsVisible.value &&
+                    offset.y <= coverBottomPx + coverTapSlackPx
+                ) {
+                    // 用 selectPanel 而非 toggle：点封面必定进入歌词。
+                    overlayHandler.selectPanel(PlayerPanel.Lyrics)
+                }
+            },
+            onLongPress = { offset, _ ->
+                if (state.isExpanded && !overlayHandler.detailsVisible.value &&
+                    offset.y <= coverBottomPx && mediaMetadata != null
+                ) {
+                    showFullImage = true
+                }
+            },
+        )
         BottomSheet(
             state = state,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(coverTapModifier),
             backgroundColor = if (useContainerExpansion) Color(0xFF202024) else Color.Transparent,
             expansionBounds = measuredMini.takeIf { useContainerExpansion },
             expansionRadius = MiniPlayerBarHeight / 2,
