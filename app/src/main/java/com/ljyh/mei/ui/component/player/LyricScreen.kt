@@ -31,8 +31,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -50,7 +48,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.Font
@@ -79,7 +76,6 @@ import com.ljyh.mei.playback.PlayerConnection
 import com.ljyh.mei.playback.SmoothPlaybackPosition
 import com.ljyh.mei.ui.model.LyricData
 import com.ljyh.mei.ui.model.LyricSource
-import com.ljyh.mei.ui.component.utils.rememberTapObserver
 import com.ljyh.mei.ui.theme.SFPro
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
@@ -93,7 +89,6 @@ import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.LyricsFade
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -110,8 +105,6 @@ fun LyricScreen(
     lyricsEndPadding: Dp = 0.dp,
     lyricsVerticalPadding: Dp = 8.dp,
     onBackToControls: (() -> Unit)? = null,
-    /** 点击歌词空白处（未命中歌词行）时回调；手机播放页用它返回封面。 */
-    onBlankTap: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val playbackPosition = remember(playerConnection.player) {
@@ -141,9 +134,6 @@ fun LyricScreen(
         rememberLyricsLazyListState(initialFirstVisibleItemIndex = initialLineIndex)
     }
     var positioningInitialLine by remember(lyricData.lyricLine) { mutableStateOf(true) }
-    // 区分「点中歌词行」与「点空白」：行点击优先由歌词库消费，这里再用时间窗兜底。
-    var lastLineTapAt by remember { mutableStateOf(0L) }
-    val blankTapState by rememberUpdatedState(onBlankTap)
     LaunchedEffect(listState, lyricData.lyricLine) {
         // The lyric view is recreated when cover mode ends. Snap to the current line before
         // enabling the normal follow animation so it does not travel down from line zero.
@@ -253,31 +243,10 @@ fun LyricScreen(
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection)
     ) {
-        val tapScope = rememberCoroutineScope()
-        val tapDensity = LocalDensity.current
-        // 右下角是「换歌词源 / 返回控制」按钮，落在这一块不算点空白。
-        val badgeWidthGuard = with(tapDensity) { 96.dp.toPx() }
-        val badgeHeightGuard = with(tapDensity) { 200.dp.toPx() }
-        val blankTapModifier = rememberTapObserver(
-            onTap = { position, area ->
-                val onBadge = area.width > 0 &&
-                    position.x > area.width - badgeWidthGuard &&
-                    position.y > area.height - badgeHeightGuard
-                if (!onBadge) {
-                    // 行点击由歌词库在 Main 阶段回调，等一小会儿再判定，
-                    // 避免把「点某句歌词」误当成「点空白」。
-                    tapScope.launch {
-                        delay(140L)
-                        if (System.currentTimeMillis() - lastLineTapAt > 240L) blankTapState()
-                    }
-                }
-            },
-        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .then(blankTapModifier)
         ) {
             if (lyricData.lyricLine.lines.isNotEmpty()) {
                 key(System.identityHashCode(lyricData.lyricLine)) {
@@ -288,7 +257,6 @@ fun LyricScreen(
                         lyrics = lyricData.lyricLine,
                         currentPosition = currentPosition,
                         onLineClicked = { line ->
-                            lastLineTapAt = System.currentTimeMillis()
                             if (seekOnLyricTap) {
                                 playbackClock.reset()
                                 playbackPosition.intValue = line.start

@@ -450,13 +450,22 @@ fun AppleMusicPlayer(
         // 所以在根节点旁听点击：Initial 阶段读取、不消费，命中封面区就进歌词。
         val coverBottomPx = visualTop + visualSize
         val coverTapSlackPx = with(density) { 12.dp.toPx() }
+        val headerTapSlackPx = with(density) { 10.dp.toPx() }
         val coverTapModifier = rememberTapObserver(
             onTap = { offset, _ ->
-                if (state.isExpanded && !overlayHandler.detailsVisible.value &&
-                    offset.y <= coverBottomPx + coverTapSlackPx
-                ) {
-                    // 用 selectPanel 而非 toggle：点封面必定进入歌词。
-                    overlayHandler.selectPanel(PlayerPanel.Lyrics)
+                if (state.isExpanded) {
+                    if (overlayHandler.detailsVisible.value) {
+                        // 歌词态：左上角那张收起来的小封面现在是「回封面」按钮，
+                        // 和「点大封面进歌词」完全对称，也不必去赌歌词行之间有没有空隙。
+                        val inHeader = offset.x >= headerStart - headerTapSlackPx &&
+                            offset.x <= headerStart + headerSize + headerTapSlackPx &&
+                            offset.y >= headerTop - headerTapSlackPx &&
+                            offset.y <= headerTop + headerSize + headerTapSlackPx
+                        if (inHeader) overlayHandler.showLyrics()
+                    } else if (offset.y <= coverBottomPx + coverTapSlackPx) {
+                        // 用 selectPanel 而非 toggle：点封面必定进入歌词。
+                        overlayHandler.selectPanel(PlayerPanel.Lyrics)
+                    }
                 }
             },
             onLongPress = { offset, _ ->
@@ -774,7 +783,6 @@ fun AppleMusicPlayer(
                             },
                             controlsVisible = stateContainer.controlsVisible,
                             onToggleControls = { stateContainer.controlsVisible = it },
-                            onBlankTap = { overlayHandler.showLyrics() },
                         )
                         val spacerHeight by animateDpAsState(
                             targetValue = if (detailsControlsVisible) bottomControlsHeightDp else 16.dp,

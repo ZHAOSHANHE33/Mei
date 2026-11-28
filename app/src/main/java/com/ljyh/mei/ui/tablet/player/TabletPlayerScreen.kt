@@ -255,7 +255,6 @@ internal fun TabletPlayerScreen(
                                                 bottomFade = LyricsFade.Fraction(if (shortWindowLayout) .10f else .2f),
                                                 lyricsVerticalPadding = if (shortWindowLayout) 0.dp else 8.dp,
                                                 onBackToControls = if (shortWindowLayout) ::showNowPlaying else null,
-                                                onBlankTap = ::showNowPlaying,
                                             )
                                             PlayerPanel.Queue -> PlaylistContent(
                                                 onDismiss = ::showNowPlaying, modifier = panelModifier,
