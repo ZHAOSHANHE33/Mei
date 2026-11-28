@@ -60,6 +60,16 @@ jobs:
           cmake --build app/build/usb-host-tests -j2
           ctest --test-dir app/build/usb-host-tests --output-on-failure
 
+      - name: Use fixed debug keystore for stable signing
+        run: |
+          # AGP 默认在 ~/.android/debug.keystore；CI runner 每次全新会随机生成，
+          # 导致签名变化无法覆盖安装。用仓库内固定 keystore 保证每次签名一致。
+          mkdir -p "$HOME/.android"
+          base64 -d android/debug.keystore.b64 > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          echo "Fixed debug keystore installed, sha256:"
+          sha256sum "$HOME/.android/debug.keystore"
+
       - name: Build arm64 and x86_64 debug APKs
         run: bash ./gradlew --no-daemon -PmeiAbiSplits=true :app:assembleDebug
 
@@ -67,37 +77,23 @@ jobs:
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
         run: |
-          mkdir -p build-artifacts/arm64 build-artifacts/x86_64
+          mkdir -p build-artifacts
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           count=0
           for apk in app/build/outputs/apk/debug/*.apk; do
             [ -f "$apk" ] || continue
             "$apksigner" verify "$apk"
             name=$(basename "$apk")
-            case "$name" in
-              *arm64*) dest="build-artifacts/arm64/${ARTIFACT_NAME}_${name}" ;;
-              *x86_64*) dest="build-artifacts/x86_64/${ARTIFACT_NAME}_${name}" ;;
-              *) dest="build-artifacts/${ARTIFACT_NAME}_${name}" ;;
-            esac
-            cp "$apk" "$dest"
-            echo "Prepared ${name} -> ${dest}"
+            cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}"
+            echo "Prepared ${name}"
             count=$((count+1))
           done
           if [ "$count" -eq 0 ]; then echo "No debug APK produced"; exit 1; fi
-          ls -lhR build-artifacts/
+          ls -lh build-artifacts/
 
-      - name: Upload arm64 APK (phone download)
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.metadata.outputs.name }}_arm64
-          path: build-artifacts/arm64/*
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload x86_64 APK (for release)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.metadata.outputs.name }}_x86_64
-          path: build-artifacts/x86_64/*
+          name: ${{ steps.metadata.outputs.name }}
+          path: build-artifacts/*
           if-no-files-found: error
           retention-days: 14
