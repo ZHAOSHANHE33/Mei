@@ -67,23 +67,37 @@ jobs:
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
         run: |
-          mkdir -p build-artifacts
+          mkdir -p build-artifacts/arm64 build-artifacts/x86_64
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           count=0
           for apk in app/build/outputs/apk/debug/*.apk; do
             [ -f "$apk" ] || continue
             "$apksigner" verify "$apk"
             name=$(basename "$apk")
-            cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}"
-            echo "Prepared ${name}"
+            case "$name" in
+              *arm64*) dest="build-artifacts/arm64/${ARTIFACT_NAME}_${name}" ;;
+              *x86_64*) dest="build-artifacts/x86_64/${ARTIFACT_NAME}_${name}" ;;
+              *) dest="build-artifacts/${ARTIFACT_NAME}_${name}" ;;
+            esac
+            cp "$apk" "$dest"
+            echo "Prepared ${name} -> ${dest}"
             count=$((count+1))
           done
           if [ "$count" -eq 0 ]; then echo "No debug APK produced"; exit 1; fi
-          ls -lh build-artifacts/
+          ls -lhR build-artifacts/
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload arm64 APK (phone download)
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.metadata.outputs.name }}
-          path: build-artifacts/*
+          name: ${{ steps.metadata.outputs.name }}_arm64
+          path: build-artifacts/arm64/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload x86_64 APK (for release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.metadata.outputs.name }}_x86_64
+          path: build-artifacts/x86_64/*
           if-no-files-found: error
           retention-days: 14
