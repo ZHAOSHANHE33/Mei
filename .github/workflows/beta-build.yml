@@ -1,4 +1,4 @@
-name: Beta Build
+name: Beta Build (NetMusic Debug)
 
 on:
   workflow_dispatch:
@@ -26,7 +26,7 @@ jobs:
         id: metadata
         run: |
           short_sha=$(git rev-parse --short=8 HEAD)
-          echo "name=Mei_beta_${GITHUB_RUN_NUMBER}_${short_sha}" >> "$GITHUB_OUTPUT"
+          echo "name=NetMusic_${GITHUB_RUN_NUMBER}_${short_sha}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v5
         with:
@@ -60,25 +60,26 @@ jobs:
           cmake --build app/build/usb-host-tests -j2
           ctest --test-dir app/build/usb-host-tests --output-on-failure
 
-      - name: Build arm64 and x86_64 test APKs
-        run: bash ./gradlew --no-daemon -PmeiAbiSplits=true :app:assembleRelease
+      - name: Build arm64 and x86_64 debug APKs
+        run: bash ./gradlew --no-daemon -PmeiAbiSplits=true :app:assembleDebug
 
-      - name: Sign APK
-        id: sign_app
-        uses: r0adkll/sign-android-release@v1
-        with:
-          releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-        env:
-          BUILD_TOOLS_VERSION: '34.0.0'
-
-      - name: Verify and prepare test APKs
+      - name: Verify and prepare debug APKs
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
-        run: python3 tools/ci/prepare-apks.py --name "$ARTIFACT_NAME" --output build-artifacts --checksums
+        run: |
+          mkdir -p build-artifacts
+          apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          count=0
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            [ -f "$apk" ] || continue
+            "$apksigner" verify "$apk"
+            name=$(basename "$apk")
+            cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}"
+            echo "Prepared ${name}"
+            count=$((count+1))
+          done
+          if [ "$count" -eq 0 ]; then echo "No debug APK produced"; exit 1; fi
+          ls -lh build-artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
