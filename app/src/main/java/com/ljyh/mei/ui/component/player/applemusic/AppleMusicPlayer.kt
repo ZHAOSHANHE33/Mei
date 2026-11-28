@@ -783,37 +783,8 @@ fun AppleMusicPlayer(
                     }
                 }
 
-                // 歌词态右下角的「封面」胶囊：回封面的显式入口，不依赖封面手势。
-                // 只在显示歌词时出现，评论/播放列表面板打开时不显示。
-                if (detailsVisible && !showComments && !showQueue) {
-                    val coverButtonBottom by animateDpAsState(
-                        targetValue = if (detailsControlsVisible) bottomControlsHeightDp + 8.dp else 12.dp,
-                        label = "coverButtonBottom",
-                    )
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = PlayerHorizontalPadding, bottom = coverButtonBottom)
-                            .clip(RoundedCornerShape(50))
-                            .background(playerForegroundColor.copy(alpha = 0.14f))
-                            .clickable { overlayHandler.showLyrics() }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Album,
-                            contentDescription = null,
-                            tint = playerForegroundColor,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = "封面",
-                            color = playerForegroundColor,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
+                // 回封面的入口统一放在标题行（Title 的 showCoverAction 胶囊），
+                // 不再额外画悬浮按钮：悬浮层容易被底部控制栏/标题栏压住，也容易和手势抢事件。
 
 
                 // Mode C: Header Info
@@ -871,6 +842,8 @@ fun AppleMusicPlayer(
                                 titleColor = playerForegroundColor,
                                 subTitleColor = playerSecondaryColor,
                                 iconColor = playerForegroundColor,
+                                showCoverAction = detailsVisible,
+                                onCoverAction = { overlayHandler.showLyrics() },
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }

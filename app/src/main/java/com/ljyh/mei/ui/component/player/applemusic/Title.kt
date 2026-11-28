@@ -1,12 +1,16 @@
 package com.ljyh.mei.ui.component.player.applemusic
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -24,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -49,6 +54,9 @@ fun Title(
     titleColor: Color = Color.White,
     subTitleColor: Color = Color.White.copy(alpha = 0.7f),
     iconColor: Color = Color.White,
+    /** 歌词态专用：在喜欢/更多左侧挂一个「封面」胶囊，点它回大封面。 */
+    showCoverAction: Boolean = false,
+    onCoverAction: () -> Unit = {},
 ) {
     val shadowStyle = if (needShadow) Shadow(
         color = Color.Black.copy(alpha = 0.5f),
@@ -73,9 +81,9 @@ fun Title(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         // 1. 文字区域：使用 weight(1f) 占据剩余空间
+        // 点击区只挂在文字本身（原来整列都可点，右侧一大片空白也会跳到专辑/歌手页，误触率高）。
         Column(
-            modifier = Modifier.weight(1f)
-                .clickable(onClick = onTitleClick),
+            modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.Start
         ) {
             Text(
@@ -88,7 +96,7 @@ fun Title(
                 color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(),
+                modifier = Modifier.basicMarquee().clickable(onClick = onTitleClick),
             )
             Text(
                 text = subTitle,
@@ -98,7 +106,7 @@ fun Title(
                 color = subTitleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(),
+                modifier = Modifier.basicMarquee().clickable(onClick = onTitleClick),
             )
         }
 
@@ -107,6 +115,32 @@ fun Title(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // 歌词态才出现的「封面」胶囊：显式按钮，不依赖封面/小封面上的手势。
+            if (showCoverAction) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(iconColor.copy(alpha = 0.16f))
+                        .clickable(onClick = onCoverAction)
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Album,
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = "封面",
+                        color = iconColor,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+
             PlayerControlButton(
                 onClick = onLikeClick,
                 foreground = iconColor,
