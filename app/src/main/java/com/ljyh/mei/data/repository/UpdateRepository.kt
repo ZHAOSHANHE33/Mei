@@ -511,7 +511,8 @@ class UpdateRepository @Inject constructor(
 
     companion object {
         private const val TAG = "AppUpdate"
-        private const val OWNER = "Godwin9527"
+        // 指向本 fork：设置里的「检查更新」拉取我们自己发布的 Release APK
+        private const val OWNER = "ZHAOSHANHE33"
         private const val REPO = "Mei"
         private const val API_BASE = "https://api.github.com"
         private const val USER_AGENT = "Mei-Android"
