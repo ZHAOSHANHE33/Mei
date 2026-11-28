@@ -530,20 +530,6 @@ fun AppleMusicPlayer(
                                 width = with(density) { finalSize.toDp() },
                                 height = with(density) { finalSize.toDp() },
                             )
-                            .combinedClickable(
-                                onClick = {
-                                    if (!state.isExpanded) {
-                                        state.expandSoft()
-                                    } else {
-                                        toggleLyrics()
-                                    }
-                                },
-                                onLongClick = {
-                                    if (state.isExpanded) {
-                                        showFullImage = true
-                                    }
-                                },
-                            ),
                     ) {
                         val currentMetadata = currentMedia
                         val activeCover = dynamicCover?.takeIf {
@@ -592,6 +578,25 @@ fun AppleMusicPlayer(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+                        // 透明手势层盖在封面（含动态封面的 TextureView）之上：点封面看歌词，长按看大图。
+                        // 放在最后一个子项，命中优先级最高，避免被原生视图吃掉点击。
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .combinedClickable(
+                                    onClick = {
+                                        if (!state.isExpanded) {
+                                            state.expandSoft()
+                                        } else {
+                                            // 直接用 selectPanel 而非 toggle，保证「点封面必进歌词」。
+                                            overlayHandler.selectPanel(PlayerPanel.Lyrics)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        if (state.isExpanded) showFullImage = true
+                                    },
+                                )
+                        )
                     }
                 }
             },
@@ -747,6 +752,7 @@ fun AppleMusicPlayer(
                             },
                             controlsVisible = stateContainer.controlsVisible,
                             onToggleControls = { stateContainer.controlsVisible = it },
+                            onBlankTap = { overlayHandler.showLyrics() },
                         )
                         val spacerHeight by animateDpAsState(
                             targetValue = if (detailsControlsVisible) bottomControlsHeightDp else 16.dp,

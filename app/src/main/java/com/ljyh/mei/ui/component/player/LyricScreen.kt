@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -44,6 +46,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -103,6 +106,8 @@ fun LyricScreen(
     lyricsEndPadding: Dp = 0.dp,
     lyricsVerticalPadding: Dp = 8.dp,
     onBackToControls: (() -> Unit)? = null,
+    /** 点击歌词空白处（未命中歌词行）时回调；手机播放页用它返回封面。 */
+    onBlankTap: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val playbackPosition = remember(playerConnection.player) {
@@ -132,6 +137,9 @@ fun LyricScreen(
         rememberLyricsLazyListState(initialFirstVisibleItemIndex = initialLineIndex)
     }
     var positioningInitialLine by remember(lyricData.lyricLine) { mutableStateOf(true) }
+    // 区分「点中歌词行」与「点空白」：行点击优先由歌词库消费，这里再用时间窗兜底。
+    var lastLineTapAt by remember { mutableStateOf(0L) }
+    val blankTapState by rememberUpdatedState(onBlankTap)
     LaunchedEffect(listState, lyricData.lyricLine) {
         // The lyric view is recreated when cover mode ends. Snap to the current line before
         // enabling the normal follow animation so it does not travel down from line zero.
@@ -245,6 +253,12 @@ fun LyricScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = {
+                        // 命中歌词行的点击会被行内手势消费并打上时间戳，这里只接管真正的空白点击。
+                        if (System.currentTimeMillis() - lastLineTapAt > 250L) blankTapState()
+                    })
+                }
         ) {
             if (lyricData.lyricLine.lines.isNotEmpty()) {
                 key(System.identityHashCode(lyricData.lyricLine)) {
@@ -255,6 +269,7 @@ fun LyricScreen(
                         lyrics = lyricData.lyricLine,
                         currentPosition = currentPosition,
                         onLineClicked = { line ->
+                            lastLineTapAt = System.currentTimeMillis()
                             if (seekOnLyricTap) {
                                 playbackClock.reset()
                                 playbackPosition.intValue = line.start
