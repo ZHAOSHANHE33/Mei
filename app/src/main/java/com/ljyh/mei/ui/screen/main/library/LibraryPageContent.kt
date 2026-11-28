@@ -36,6 +36,8 @@ internal data class LibraryPageActions(
     val onPlayAlbum: (Long, Boolean) -> Unit = { _, _ -> },
     /** 当前队列就是这个卡片时的播放/暂停切换，不重建队列。 */
     val onTogglePlayback: () -> Unit = {},
+    /** 打开「我的云盘」入口。 */
+    val onOpenCloud: () -> Unit = {},
 )
 
 @Composable
@@ -66,5 +68,6 @@ internal fun LibrarySinglePaneContent(state: LibraryPageState, actions: LibraryP
         onPlayPlaylist = actions.onPlayPlaylist,
         onPlayAlbum = actions.onPlayAlbum,
         onTogglePlayback = actions.onTogglePlayback,
+        onOpenCloud = actions.onOpenCloud,
     )
 }

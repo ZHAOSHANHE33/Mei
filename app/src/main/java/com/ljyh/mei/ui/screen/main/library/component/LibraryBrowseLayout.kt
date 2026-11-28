@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Mic
@@ -91,6 +92,7 @@ fun LibraryBrowseLayout(
     onPlayPlaylist: (String, Boolean) -> Unit = { id, _ -> onPlayLiked(id) },
     onPlayAlbum: (Long, Boolean) -> Unit = { _, _ -> },
     onTogglePlayback: () -> Unit = {},
+    onOpenCloud: () -> Unit = {},
 ) {
     val source = rememberHazeState()
     val listState = rememberLazyListState()
@@ -205,6 +207,23 @@ fun LibraryBrowseLayout(
                     }
 
                     else -> {
+                        // 我的云盘入口（登录后可点，排在音乐库内容最前面）
+                        item(key = "cloud_drive_entry") {
+                            ListItem(
+                                headlineContent = { Text("我的云盘") },
+                                supportingContent = { Text("查看与播放云端歌曲") },
+                                leadingContent = {
+                                    Icon(Icons.Rounded.CloudQueue, contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary)
+                                },
+                                trailingContent = {
+                                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                },
+                                modifier = Modifier.padding(rowPadding).clickable(onClick = onOpenCloud),
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                            )
+                        }
                         if (!tablet && data != null) {
                             mobileLibraryContent(
                                 data = data,

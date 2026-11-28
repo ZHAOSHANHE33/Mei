@@ -130,6 +130,7 @@ internal fun LibraryScreen(
                 },
                 onLogin = { Screen.ContentSettings.navigate(nav) },
                 onOpenProfile = { Screen.PersonalCenter.navigate(nav) },
+                onOpenCloud = { Screen.CloudDrive.navigate(nav) },
                 onRetry = { viewModel.refresh() },
             ),
         )

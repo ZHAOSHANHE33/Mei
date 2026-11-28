@@ -16,6 +16,7 @@ import java.net.URLDecoder
 import com.ljyh.mei.ui.screen.about.AboutScreen
 import com.ljyh.mei.ui.screen.update.UpdateScreen
 import com.ljyh.mei.ui.screen.history.HistoryScreen
+import com.ljyh.mei.ui.screen.cloud.CloudDriveScreen
 import com.ljyh.mei.ui.screen.local.LocalMusicScreen
 import com.ljyh.mei.ui.screen.local.LocalSongListScreen
 import com.ljyh.mei.ui.screen.main.library.LibraryCollection
@@ -321,6 +322,10 @@ internal fun NavGraphBuilder.navigationBuilder(
 
     pageDestination(Screen.History.route) {
         HistoryScreen()
+    }
+
+    pageDestination(Screen.CloudDrive.route) {
+        CloudDriveScreen()
     }
 
     pageDestination(

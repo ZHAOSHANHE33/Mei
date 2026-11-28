@@ -48,6 +48,7 @@ sealed class Screen(val route:String) {
     data object ArtistSongs: Screen("artist_songs")
     data object ArtistAlbums: Screen("artist_albums")
     data object History: Screen("history")
+    data object CloudDrive: Screen("cloud_drive")
     data object Comment: Screen("comment")
     data object Test:Screen("test")
     data object About: Screen("about")

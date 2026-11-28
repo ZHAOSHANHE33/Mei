@@ -67,6 +67,9 @@ class ApiService(private val http: NeteaseHttp, private val xeApi: XeApiClient) 
         http.post(base, "/api/user/playlist", body)
     suspend fun getLikedSongs(uid: String): LikedSongListResponse =
         http.post(base, "/eapi/song/like/get", mapOf("uid" to uid))
+    /** 我的云盘：weapi 加密，分页拉取。返回全容错，字段缺失也不会崩。 */
+    suspend fun getCloudSongs(limit: Int = 100, offset: Int = 0): com.ljyh.mei.data.model.response.UserCloud =
+        http.post(base, "/weapi/v1/cloud/get", mapOf("limit" to limit, "offset" to offset))
     suspend fun getCollectAlbumList(body: GetAlbumList): UserAlbumList =
         http.post(base, "/api/album/sublist", body)
     suspend fun getAlbumDetail(body: Map<String, String> = emptyMap(), id: String): AlbumDetail =
