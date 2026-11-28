@@ -247,6 +247,8 @@ fun LibraryBrowseLayout(
                                 onTogglePlayback = onTogglePlayback,
                             )
                         } else {
+                            // 顶部 dashboard 承载「我喜欢的音乐」（LIKED），固定在最前；
+                            // 其余区块按用户在「音乐库布局」里设置的顺序渲染（平板此前顺序写死）。
                             if (composition != null) item(key = "library_dashboard") {
                                 LibraryDashboard(
                                     composition,
@@ -260,117 +262,133 @@ fun LibraryBrowseLayout(
                                     modifier = Modifier.padding(rowPadding)
                                 )
                             }
-                            if (!composition?.remainingCreated.isNullOrEmpty() || composition?.topCreated == null) item(
-                                key = "created_heading"
-                            ) {
-                                LibrarySectionHeading(
-                                    "我创建的",
-                                    data?.createdPlaylistOverview().orEmpty().size > createdLimit,
-                                    modifier = Modifier.padding(rowPadding)
-                                ) { onOpenCollection(LibraryCollection.Created) }
-                            }
-                            if (composition?.remainingCreated.isNullOrEmpty() && composition?.topCreated == null) item(
-                                key = "created_empty"
-                            ) {
-                                LibraryEmptyLabel("还没有创建歌单", Modifier.padding(rowPadding))
-                            }
-                            items(createdRows, key = { "created_row_${it.first().id}" }) { row ->
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(rowPadding),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    row.forEach { playlist ->
-                                        ArtworkCard(
-                                            playlist.title,
-                                            playlist.cover,
-                                            Modifier.weight(1f),
-                                            subtitle = "${playlist.count} 首",
-                                            onClick = { onOpenPlaylist(playlist.id) })
-                                    }
-                                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                            item(key = "collected_heading") {
-                                LibrarySectionHeading(
-                                    "收藏歌单", collected.size > collectedLimit,
-                                    modifier = Modifier
-                                        .padding(rowPadding)
-                                        .padding(top = 16.dp)
-                                ) { onOpenCollection(LibraryCollection.Collected) }
-                            }
-                            if (collected.isEmpty()) item(key = "collected_empty") {
-                                LibraryEmptyLabel("还没有收藏歌单", Modifier.padding(rowPadding))
-                            } else item(key = "collected_shelf") {
-                                LazyRow(
-                                    contentPadding = rowPadding,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    items(
-                                        collected.take(collectedLimit),
-                                        key = { it.id }) { playlist ->
-                                        ArtworkCard(
-                                            playlist.title,
-                                            playlist.cover,
-                                            Modifier.width(if (tablet) 144.dp else 128.dp),
-                                            subtitle = playlist.authorName,
-                                            reserveSubtitleSpace = true,
-                                            onClick = { onOpenPlaylist(playlist.id) })
-                                    }
-                                }
-                            }
-                            item(key = "albums_entry") {
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(rowPadding)
-                                        .padding(top = 16.dp)
-                                        .clickable(role = Role.Button) {
-                                            onOpenCollection(
-                                                LibraryCollection.Albums
-                                            )
+                            sectionOrder.filterNot { it == LibrarySection.LIKED }.forEach { section ->
+                                when (section) {
+                                    LibrarySection.CREATED -> {
+                                        if (!composition?.remainingCreated.isNullOrEmpty() || composition?.topCreated == null) item(
+                                            key = "created_heading"
+                                        ) {
+                                            LibrarySectionHeading(
+                                                "我创建的",
+                                                data?.createdPlaylistOverview().orEmpty().size > createdLimit,
+                                                modifier = Modifier.padding(rowPadding)
+                                            ) { onOpenCollection(LibraryCollection.Created) }
                                         }
-                                        .heightIn(min = 64.dp)
-                                        .padding(vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Icon(
-                                        Icons.Rounded.Album,
-                                        null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        "收藏专辑",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        when {
-                                            data?.albumsLoading == true -> "同步中"
-                                            data?.albumsError != null -> "同步失败"
-                                            else -> "${data?.albums?.size ?: 0} 张"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                        if (composition?.remainingCreated.isNullOrEmpty() && composition?.topCreated == null) item(
+                                            key = "created_empty"
+                                        ) {
+                                            LibraryEmptyLabel("还没有创建歌单", Modifier.padding(rowPadding))
+                                        }
+                                        items(createdRows, key = { "created_row_${it.first().id}" }) { row ->
+                                            Row(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(rowPadding),
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                            ) {
+                                                row.forEach { playlist ->
+                                                    ArtworkCard(
+                                                        playlist.title,
+                                                        playlist.cover,
+                                                        Modifier.weight(1f),
+                                                        subtitle = "${playlist.count} 首",
+                                                        onClick = { onOpenPlaylist(playlist.id) })
+                                                }
+                                                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                                            }
+                                        }
+                                    }
+
+                                    LibrarySection.COLLECTED -> {
+                                        item(key = "collected_heading") {
+                                            LibrarySectionHeading(
+                                                "收藏歌单", collected.size > collectedLimit,
+                                                modifier = Modifier
+                                                    .padding(rowPadding)
+                                                    .padding(top = 16.dp)
+                                            ) { onOpenCollection(LibraryCollection.Collected) }
+                                        }
+                                        if (collected.isEmpty()) item(key = "collected_empty") {
+                                            LibraryEmptyLabel("还没有收藏歌单", Modifier.padding(rowPadding))
+                                        } else item(key = "collected_shelf") {
+                                            LazyRow(
+                                                contentPadding = rowPadding,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                items(
+                                                    collected.take(collectedLimit),
+                                                    key = { it.id }) { playlist ->
+                                                    ArtworkCard(
+                                                        playlist.title,
+                                                        playlist.cover,
+                                                        Modifier.width(if (tablet) 144.dp else 128.dp),
+                                                        subtitle = playlist.authorName,
+                                                        reserveSubtitleSpace = true,
+                                                        onClick = { onOpenPlaylist(playlist.id) })
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    LibrarySection.ALBUMS -> {
+                                        item(key = "albums_entry") {
+                                            Row(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(rowPadding)
+                                                    .padding(top = 16.dp)
+                                                    .clickable(role = Role.Button) {
+                                                        onOpenCollection(
+                                                            LibraryCollection.Albums
+                                                        )
+                                                    }
+                                                    .heightIn(min = 64.dp)
+                                                    .padding(vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                Icon(
+                                                    Icons.Rounded.Album,
+                                                    null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    "收藏专辑",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Text(
+                                                    when {
+                                                        data?.albumsLoading == true -> "同步中"
+                                                        data?.albumsError != null -> "同步失败"
+                                                        else -> "${data?.albums?.size ?: 0} 张"
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                    null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    LibrarySection.PODCASTS -> {
+                                        mobilePodcastSection(
+                                            rowPadding = rowPadding,
+                                            cardHeight = cardHeight,
+                                            canPlay = canPlay,
+                                            currentQueueKey = currentQueueKey,
+                                            nowPlaying = nowPlaying,
+                                            playingAudio = playingAudio,
+                                            onTogglePlayback = onTogglePlayback,
+                                        )
+                                    }
+
+                                    LibrarySection.LIKED -> Unit // 已在顶部 dashboard 渲染
                                 }
                             }
-                            // 平板/宽屏布局同样要有播客入口（此前只有手机布局渲染，宽屏下播客"消失"）
-                            mobilePodcastSection(
-                                rowPadding = rowPadding,
-                                cardHeight = cardHeight,
-                                canPlay = canPlay,
-                                currentQueueKey = currentQueueKey,
-                                nowPlaying = nowPlaying,
-                                playingAudio = playingAudio,
-                                onTogglePlayback = onTogglePlayback,
-                            )
                         }
                         if (state is LibraryUiState.Content && state.warning != null) item(key = "warning") {
                             Row(
@@ -394,12 +412,12 @@ fun LibraryBrowseLayout(
         }
         MeiHazeTopBar(state = source, title = "音乐库", progress = progress,
                 actions = {
-                    if (!tablet) {
-                        // 在 composable 作用域先取出来，onClick 里不能再读 CompositionLocal。
-                        val nav = LocalNavController.current
-                        IconButton(onClick = { Screen.LibraryLayout.navigate(nav) }) {
-                            Icon(Icons.Rounded.Tune, contentDescription = "音乐库首页布局")
-                        }
+                    // 在 composable 作用域先取出来，onClick 里不能再读 CompositionLocal。
+                    val nav = LocalNavController.current
+                    // 手机和平板都显示布局/排序入口（上游原版用 !tablet 把平板挡住了，
+                    // 导致宽屏设备上找不到「自定义音乐库排序」）。
+                    IconButton(onClick = { Screen.LibraryLayout.navigate(nav) }) {
+                        Icon(Icons.Rounded.Tune, contentDescription = "音乐库首页布局")
                     }
                     com.ljyh.mei.ui.screen.profile.PersonalCenterEntry(
                         onOpenProfile,
