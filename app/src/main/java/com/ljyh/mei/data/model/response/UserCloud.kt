@@ -84,13 +84,14 @@ data class UserCloud(
         @SerialName("simpleSong") val simpleSong: CloudNestedSong? = null,
     )
 
-    /** 匹配到曲库时才有的完整歌曲对象。 */
+    /** 匹配到曲库时才有的完整歌曲对象。字段几乎都可能为 null，全部可空容错。 */
     @Serializable
     data class CloudNestedSong(
-        @SerialName("id") val id: Long = 0L,
+        @SerialName("id") val id: Long? = null,
         @SerialName("name") val name: String? = null,
-        @SerialName("dt") val dt: Long = 0L,
-        @SerialName("ar") val artists: List<CloudArtist> = emptyList(),
+        @SerialName("dt") val dt: Long? = null,
+        // 网易云对部分歌曲返回 ar:null / alia:null，声明成非空 List 会直接把解析打崩。
+        @SerialName("ar") val artists: List<CloudArtist?>? = null,
         @SerialName("al") val album: CloudAlbum? = null,
     )
 
@@ -142,8 +143,11 @@ internal fun UserCloud.CloudEntry.toMediaMetadata(getResourceLink: (String) -> S
         ?: songName?.takeIf { it.isNotBlank() }
         ?: name?.takeIf { it.isNotBlank() }
         ?: return null
-    val artists = if (nested != null && nested.artists.isNotEmpty()) {
-        nested.artists.map { MediaMetadata.Artist(it.id, it.name.orEmpty()) }
+    val nestedArtists = nested?.artists.orEmpty().mapNotNull { artist ->
+        artist?.let { MediaMetadata.Artist(it.id, it.name.orEmpty()) }
+    }
+    val artists = if (nestedArtists.isNotEmpty()) {
+        nestedArtists
     } else {
         val artistName = pc?.artist?.takeIf { it.isNotBlank() }
             ?: artist?.takeIf { it.isNotBlank() }

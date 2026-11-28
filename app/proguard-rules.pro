@@ -20,3 +20,9 @@
 -dontwarn javax.imageio.ImageWriter
 -dontwarn javax.imageio.stream.ImageOutputStream
 -dontwarn javax.swing.filechooser.FileFilter
+
+# kotlinx.serialization: 保留 @Serializable 生成类，避免 R8 裁掉导致 JSON 解析崩溃
+-keep class **1133serializer { *; }
+-keepclassmembers class kotlinx.serialization.** { *; }
+-if @kotlinx.serialization.Serializable class **
+-keep class <1>1133serializer { *; }

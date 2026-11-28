@@ -20,8 +20,8 @@ android {
         applicationId = "com.ljyh.mei"
         minSdk = 29
         targetSdk = 37
-        versionCode = 14
-        versionName = "2.4.0-netmusic"
+        versionCode = 15
+        versionName = "2.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,6 +37,16 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        // CI 用 debug 签名（固定 AGP key，可覆盖安装），但启用与 release 相同的代码/资源压缩，
+        // 把包体从 ~128MB 瘦到 ~25MB；proguard 规则与 release 共用，避免序列化类被裁掉。
+        debug {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

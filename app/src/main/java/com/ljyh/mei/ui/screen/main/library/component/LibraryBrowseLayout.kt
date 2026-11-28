@@ -361,6 +361,16 @@ fun LibraryBrowseLayout(
                                     )
                                 }
                             }
+                            // 平板/宽屏布局同样要有播客入口（此前只有手机布局渲染，宽屏下播客"消失"）
+                            mobilePodcastSection(
+                                rowPadding = rowPadding,
+                                cardHeight = cardHeight,
+                                canPlay = canPlay,
+                                currentQueueKey = currentQueueKey,
+                                nowPlaying = nowPlaying,
+                                playingAudio = playingAudio,
+                                onTogglePlayback = onTogglePlayback,
+                            )
                         }
                         if (state is LibraryUiState.Content && state.warning != null) item(key = "warning") {
                             Row(
