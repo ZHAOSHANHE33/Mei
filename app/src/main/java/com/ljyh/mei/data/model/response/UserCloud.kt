@@ -7,42 +7,84 @@ import kotlinx.serialization.Serializable
 /**
  * 网易云「我的云盘」列表响应。
  *
- * 云盘接口的字段在不同账号/不同歌曲下差异很大（比如未匹配曲库的私有歌曲
- * 可能没有 song 嵌套对象，只有平铺的 name/artist/album/cover）。
- * 因此这里所有字段一律可空 + 默认值，配合全局 ignoreUnknownKeys，
- * 保证任何返回都不会像 subscribed:null 那样把页面打崩。
+ * 真实返回（/weapi/v1/cloud/get）：
+ * {
+ *   "code": 200,
+ *   "count": 123,
+ *   "hasMore": true,
+ *   "data": [
+ *     {
+ *       "privateCloud": {
+ *         "id": 6311708,          // 云盘资源 id
+ *         "songId": 123456,       // 真实曲库 id（可播放）
+ *         "songName": "歌名",
+ *         "artist": "歌手",
+ *         "album": "专辑",
+ *         "cover": 12345,         // 封面 pic id
+ *         "bitrate": 320000,
+ *         "fileSize": 12345678,
+ *         "addTime": 1700000000000,
+ *         "lyricId": 0,
+ *         "simpleSong": { "id":..., "name":..., "ar":[...], "al":{...}, "dt":... }
+ *       }
+ *     }
+ *   ]
+ * }
+ *
+ * 注意：data 是数组，不是对象；每首歌包在 privateCloud 里；不同账号/歌曲字段差异很大，
+ * 因此所有字段一律可空 + 默认值，配合全局 ignoreUnknownKeys，任何返回都不会把页面打崩。
  */
 @Serializable
 data class UserCloud(
     @SerialName("code") val code: Int = 0,
     @SerialName("hasMore") val hasMore: Boolean = false,
-    @SerialName("data") val data: CloudData? = null,
+    @SerialName("count") val count: Int = 0,
+    /** 顶层就是歌曲数组（旧模型误写成对象，导致 $.data 解析失败） */
+    @SerialName("data") val data: List<CloudEntry> = emptyList(),
 ) {
+    /** data 数组里的每一项，歌曲包在 privateCloud 中；也兼容平铺在顶层的情况。 */
     @Serializable
-    data class CloudData(
-        @SerialName("count") val count: Int = 0,
-        @SerialName("songs") val songs: List<CloudSong> = emptyList(),
+    data class CloudEntry(
+        @SerialName("privateCloud") val privateCloud: CloudSong? = null,
+        // 平铺兜底：某些版本/账号直接在顶层给歌曲字段
+        @SerialName("id") val id: Long = 0L,
+        @SerialName("songId") val songId: Long = 0L,
+        @SerialName("songName") val songName: String? = null,
+        @SerialName("name") val name: String? = null,
+        @SerialName("artist") val artist: String? = null,
+        @SerialName("album") val album: String? = null,
+        @SerialName("cover") val cover: Long = 0L,
+        @SerialName("dt") val dt: Long = 0L,
+        @SerialName("bitrate") val bitrate: Int = 0,
+        @SerialName("fileSize") val fileSize: Long = 0L,
+        @SerialName("addTime") val addTime: Long = 0L,
+        @SerialName("uploadTime") val uploadTime: Long = 0L,
+        @SerialName("simpleSong") val simpleSong: CloudNestedSong? = null,
     )
 
+    /** privateCloud 内容：云盘资源 + 可选的简单歌曲对象。 */
     @Serializable
     data class CloudSong(
-        /** 云盘资源 id（网易云返回里的 id 字段） */
+        /** 云盘资源 id（网易云返回里的 id 字段），不能当播放 id */
         @SerialName("id") val id: Long = 0L,
-        /** 真实曲库歌曲 id —— 播放必须用这个，云盘私有文件可能没有 */
+        /** 真实曲库歌曲 id —— 播放必须用这个 */
         @SerialName("songId") val songId: Long = 0L,
+        @SerialName("songName") val songName: String? = null,
         @SerialName("name") val name: String? = null,
         @SerialName("artist") val artist: String? = null,
         @SerialName("album") val album: String? = null,
         /** 封面 pic id，需要走 getResourceLink 拼 url */
         @SerialName("cover") val cover: Long = 0L,
+        @SerialName("coverId") val coverId: String? = null,
         @SerialName("dt") val dt: Long = 0L,
         @SerialName("bitrate") val bitrate: Int = 0,
         @SerialName("fileSize") val fileSize: Long = 0L,
-        @SerialName("uploadTime") val uploadTime: Long = 0L,
-        /** 匹配到曲库时才有的完整歌曲对象 */
-        @SerialName("song") val song: CloudNestedSong? = null,
+        @SerialName("addTime") val addTime: Long = 0L,
+        @SerialName("lyricId") val lyricId: Long = 0L,
+        @SerialName("simpleSong") val simpleSong: CloudNestedSong? = null,
     )
 
+    /** 匹配到曲库时才有的完整歌曲对象。 */
     @Serializable
     data class CloudNestedSong(
         @SerialName("id") val id: Long = 0L,
@@ -68,31 +110,58 @@ data class UserCloud(
 }
 
 /**
- * 播放用的 id：优先真实曲库 songId，没有就用云盘 id。
- * songId <= 0 时退回 id；两者都无效返回 null，直接过滤掉不塞进队列。
+ * 播放用的 id：优先真实曲库 songId（含嵌套 simpleSong.id），没有就用云盘资源 id。
+ * <=0 时过滤掉，不塞进播放队列。
  */
-internal fun UserCloud.CloudSong.playableId(): Long? =
-    songId.takeIf { it > 0 } ?: id.takeIf { it > 0 }
+internal fun UserCloud.CloudSong.playableId(): Long? {
+    val nestedId = simpleSong?.id ?: 0L
+    return songId.takeIf { it > 0 }
+        ?: nestedId.takeIf { it > 0 }
+        ?: id.takeIf { it > 0 }
+}
+
+/** 平铺兜底项转播放 id */
+internal fun UserCloud.CloudEntry.playableId(): Long? {
+    val pc = privateCloud
+    return when {
+        pc != null -> pc.playableId()
+        else -> songId.takeIf { it > 0 }
+            ?: simpleSong?.id?.takeIf { it > 0 }
+            ?: id.takeIf { it > 0 }
+    }
+}
 
 /** 转 Mei 统一歌曲模型：优先用嵌套 song（字段最全），否则退回平铺字段。 */
-internal fun UserCloud.CloudSong.toMediaMetadata(getResourceLink: (String) -> String): MediaMetadata? {
+internal fun UserCloud.CloudEntry.toMediaMetadata(getResourceLink: (String) -> String): MediaMetadata? {
+    val pc = privateCloud
+    val nested = pc?.simpleSong ?: simpleSong
     val mediaId = playableId() ?: return null
-    val nested = song
     val title = nested?.name?.takeIf { it.isNotBlank() }
+        ?: pc?.songName?.takeIf { it.isNotBlank() }
+        ?: pc?.name?.takeIf { it.isNotBlank() }
+        ?: songName?.takeIf { it.isNotBlank() }
         ?: name?.takeIf { it.isNotBlank() }
         ?: return null
     val artists = if (nested != null && nested.artists.isNotEmpty()) {
         nested.artists.map { MediaMetadata.Artist(it.id, it.name.orEmpty()) }
     } else {
-        listOf(MediaMetadata.Artist(0L, artist?.takeIf { it.isNotBlank() } ?: "未知歌手"))
+        val artistName = pc?.artist?.takeIf { it.isNotBlank() }
+            ?: artist?.takeIf { it.isNotBlank() }
+            ?: "未知歌手"
+        listOf(MediaMetadata.Artist(0L, artistName))
     }
     val coverUrl = nested?.album?.picUrl?.takeIf { it.isNotBlank() }
         ?: nested?.album?.picId?.takeIf { it > 0 }?.let { getResourceLink(it.toString()) }
+        ?: pc?.cover?.takeIf { it > 0 }?.let { getResourceLink(it.toString()) }
         ?: cover.takeIf { it > 0 }?.let { getResourceLink(it.toString()) }
         ?: ""
-    val duration = nested?.dt?.takeIf { it > 0 } ?: dt
+    val duration = nested?.dt?.takeIf { it > 0 }
+        ?: pc?.dt?.takeIf { it > 0 }
+        ?: dt
     val albumId = nested?.album?.id ?: 0L
-    val albumTitle = nested?.album?.name?.takeIf { it.isNotBlank() } ?: album.orEmpty()
+    val albumTitle = nested?.album?.name?.takeIf { it.isNotBlank() }
+        ?: pc?.album?.takeIf { it.isNotBlank() }
+        ?: album.orEmpty()
     return MediaMetadata(
         id = mediaId,
         title = title,

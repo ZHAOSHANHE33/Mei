@@ -30,13 +30,13 @@ class CloudDriveRepository @Inject constructor(
         safeApiCall {
             val response = apiService.getCloudSongs(limit = PAGE_SIZE, offset = offset)
             if (response.code != 200) error("云盘请求失败 (${response.code})")
-            val data = response.data
-            val songs = data?.songs.orEmpty().mapNotNull { song ->
-                song.toMediaMetadata { id -> NeteaseUtils.getResourceLink(id) }
+            // data 顶层就是数组；count/hasMore 也在顶层
+            val songs = response.data.mapNotNull { entry ->
+                entry.toMediaMetadata { id -> NeteaseUtils.getResourceLink(id) }
             }
             CloudPage(
                 songs = songs,
-                total = data?.count ?: songs.size,
+                total = response.count.takeIf { it > 0 } ?: songs.size,
                 hasMore = response.hasMore && songs.isNotEmpty(),
             )
         }
