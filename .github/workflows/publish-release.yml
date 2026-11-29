@@ -1,0 +1,53 @@
+name: Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '要发布的构建 run id'
+        required: true
+      tag:
+        description: 'Release 标签，例如 v2.5.1'
+        required: true
+      title:
+        description: 'Release 标题'
+        required: false
+        default: ''
+      body:
+        description: 'Release 说明（Markdown）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts
+
+      - name: Collect APKs
+        run: |
+          mkdir -p rel
+          arm=$(find artifacts -type f -name '*arm64-v8a*.apk' | head -n 1)
+          x86=$(find artifacts -type f -name '*x86_64*.apk' | head -n 1)
+          test -n "$arm" && test -n "$x86"
+          cp "$arm" "rel/NetMusic-${{ inputs.tag }}-arm64-v8a.apk"
+          cp "$x86" "rel/NetMusic-${{ inputs.tag }}-x86_64.apk"
+          ls -la rel
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: ${{ inputs.body }}
+        run: |
+          gh release create "${{ inputs.tag }}" rel/*.apk \
+            --title "${{ inputs.title || format('NetMusic {0}', inputs.tag) }}" \
+            --notes "$NOTES" --latest || \
+          gh release upload "${{ inputs.tag }}" rel/*.apk --clobber
