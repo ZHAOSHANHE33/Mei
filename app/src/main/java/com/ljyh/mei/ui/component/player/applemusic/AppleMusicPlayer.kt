@@ -483,9 +483,13 @@ fun AppleMusicPlayer(
                 }
             },
         )
+        // 旁听手势只在「已展开」时挂到弹层根节点上：折叠态根节点仍是全屏布局，
+        // 一旦带上 pointerInput 就会被命中测试选中，把首页内容区的点击全挡在后面
+        // （底部导航在 Scaffold 的 bottomBar 里、画在弹层之上，所以只有它还能点）。
+        val sheetTapModifier = if (state.isExpanded) coverTapModifier else Modifier
         BottomSheet(
             state = state,
-            modifier = Modifier.fillMaxSize().then(coverTapModifier),
+            modifier = Modifier.fillMaxSize().then(sheetTapModifier),
             backgroundColor = if (useContainerExpansion) Color(0xFF202024) else Color.Transparent,
             expansionBounds = measuredMini.takeIf { useContainerExpansion },
             expansionRadius = MiniPlayerBarHeight / 2,
