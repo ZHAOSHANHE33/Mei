@@ -79,10 +79,17 @@ jobs:
           echo "冲突文件：${CONFLICTED}"
 
           if [ "${CONFLICTED}" = "app/build.gradle.kts" ]; then
-            # 版本号是两条分支各自递增的产物，必然冲突且无语义可争：
-            # 以上游的文件为底（留住上游可能新增的依赖/配置），只把版本号留给本仓处理。
-            echo "仅版本号冲突，自动解冲突。"
-            git checkout --theirs -- app/build.gradle.kts
+            # 版本号是两条分支各自递增的产物，必定冲突且无语义可争。
+            # 必须取 --ours：本仓这个文件里还有 CI 固定签名（signingConfigs ciDebug）和瘦身配置，
+            # 取 --theirs 会整份换成上游版本，签名配置被抹掉 → 构建签名变化 → 用户必须卸载重装。
+            echo "仅版本号冲突，自动解冲突（取本仓文件）。"
+            git checkout --ours -- app/build.gradle.kts
+            if ! grep -q 'ciDebug' app/build.gradle.kts; then
+              echo "解冲突后找不到 ciDebug 签名配置，转为人工处理。"
+              git merge --abort || true
+              echo "conflict=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             git add app/build.gradle.kts
             if git commit --no-edit; then
               echo "conflict=false" >> "$GITHUB_OUTPUT"
@@ -137,7 +144,7 @@ jobs:
           fi
           RESOLVED="${{ steps.merge.outputs.resolved }}"
           if [ "${RESOLVED}" = "true" ]; then
-            CONFLICT_NOTE='仅 `app/build.gradle.kts` 版本号冲突，已自动取上游文件为底、版本号交给本仓递增；其余文件无冲突。'
+            CONFLICT_NOTE='仅 `app/build.gradle.kts` 版本号冲突，已保留本仓文件（含 CI 固定签名配置），版本号自动递增；其余文件无冲突。'
           else
             CONFLICT_NOTE='无冲突。'
           fi
