@@ -457,19 +457,33 @@ fun AppleMusicPlayer(
         val coverBottomPx = visualTop + visualSize
         val coverTapSlackPx = with(density) { 12.dp.toPx() }
         val headerTapSlackPx = with(density) { 20.dp.toPx() }
+        // 标题行「封面」胶囊在根节点里的位置。胶囊本身是 clickable，但播放器这一层
+        // 图层很密，实测点击会被吃掉；把位置上报进来，让已经验证灵敏的旁听链路兜底。
+        var coverActionBounds by remember { mutableStateOf<Rect?>(null) }
+        val coverActionSlackPx = with(density) { 6.dp.toPx() }
+        // 按下那一刻的模式：胶囊点击会在抬起时把 detailsVisible 改掉，若在抬起时才读，
+        // 这次点击会被误判成「点封面进歌词」，表现成点了没反应。
+        var lyricsAtDown by remember { mutableStateOf(false) }
         val coverTapModifier = rememberTapObserver(
+            onDown = { lyricsAtDown = overlayHandler.detailsVisible.value },
             onTap = { offset, _ ->
                 if (!state.isExpanded) {
                     // 折叠态：只有点在 mini 封面本身才展开，避免吞掉播放条上的按钮。
                     if (visualBounds.contains(offset)) state.expandSoft()
-                } else if (overlayHandler.detailsVisible.value) {
-                    // 歌词态：左上角那张收起来的小封面现在是「回封面」按钮，
-                    // 和「点大封面进歌词」完全对称，也不必去赌歌词行之间有没有空隙。
+                } else if (lyricsAtDown) {
+                    // 歌词态：两个入口都回封面 —— 左上角那张收起来的小封面，
+                    // 以及标题行右侧的「封面」胶囊。
                     val inHeader = offset.x >= headerStart - headerTapSlackPx &&
                         offset.x <= headerStart + headerSize + headerTapSlackPx &&
                         offset.y >= headerTop - headerTapSlackPx &&
                         offset.y <= headerTop + headerSize + headerTapSlackPx
-                    if (inHeader) overlayHandler.showLyrics()
+                    val inCoverAction = coverActionBounds?.let { bounds ->
+                        offset.x >= bounds.left - coverActionSlackPx &&
+                            offset.x <= bounds.right + coverActionSlackPx &&
+                            offset.y >= bounds.top - coverActionSlackPx &&
+                            offset.y <= bounds.bottom + coverActionSlackPx
+                    } ?: false
+                    if (inHeader || inCoverAction) overlayHandler.showLyrics()
                 } else if (offset.y <= coverBottomPx + coverTapSlackPx) {
                     // 用 selectPanel 而非 toggle：点封面必定进入歌词。
                     overlayHandler.selectPanel(PlayerPanel.Lyrics)
@@ -848,6 +862,9 @@ fun AppleMusicPlayer(
                                 iconColor = playerForegroundColor,
                                 showCoverAction = detailsVisible,
                                 onCoverAction = { overlayHandler.showLyrics() },
+                                onCoverActionBounds = { rect ->
+                                    if (coverActionBounds != rect) coverActionBounds = rect
+                                },
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }

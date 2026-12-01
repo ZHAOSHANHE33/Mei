@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,8 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +62,11 @@ fun Title(
     /** 歌词态专用：在喜欢/更多左侧挂一个「封面」胶囊，点它回大封面。 */
     showCoverAction: Boolean = false,
     onCoverAction: () -> Unit = {},
+    /**
+     * 胶囊在根节点里的位置。播放器根节点上挂着一层「旁听」手势，把它上报出去，
+     * 即使胶囊本身被子树里的图层吃掉点击，也能从根节点按坐标兜底。
+     */
+    onCoverActionBounds: (Rect) -> Unit = {},
 ) {
     val shadowStyle = if (needShadow) Shadow(
         color = Color.Black.copy(alpha = 0.5f),
@@ -117,27 +127,36 @@ fun Title(
         ) {
             // 歌词态才出现的「封面」胶囊：显式按钮，不依赖封面/小封面上的手势。
             if (showCoverAction) {
-                Row(
+                // 触控盒撑到 40dp，视觉胶囊仍是小圆角；之前只有 24dp 高，
+                // 手指按到边就落空，看着像「点了没反应」。
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(iconColor.copy(alpha = 0.16f))
-                        .clickable(onClick = onCoverAction)
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .heightIn(min = 40.dp)
+                        .onGloballyPositioned { onCoverActionBounds(it.boundsInRoot()) }
+                        .clickable(onClick = onCoverAction),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Album,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = "封面",
-                        color = iconColor,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(iconColor.copy(alpha = 0.16f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Album,
+                            contentDescription = null,
+                            tint = iconColor,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "封面",
+                            color = iconColor,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
 

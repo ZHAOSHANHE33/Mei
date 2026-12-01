@@ -22,21 +22,27 @@ import androidx.compose.ui.unit.IntSize
  * 2. 本组件只读不消费，因此不会破坏子树里的滚动、拖拽、长按等已有手势。
  *
  * 长按按 `uptimeMillis` 差值判定，避免同一次长按被同时当成点击。
+ *
+ * [onDown] 在手指按下时立刻回调：用于记录「按下瞬间」的界面模式。子节点里的 clickable
+ * 会在抬起时改状态，如果判定逻辑在抬起后才去读状态，就会把「点了按钮」误判成
+ * 「点了按钮底下那块区域」，表现为点击时灵时不灵。
  */
 @Composable
 fun rememberTapObserver(
     onTap: (Offset, IntSize) -> Unit,
     onLongPress: ((Offset, IntSize) -> Unit)? = null,
+    onDown: ((Offset) -> Unit)? = null,
 ): Modifier {
     val tapState = rememberUpdatedState(onTap)
     val longPressState = rememberUpdatedState(onLongPress)
+    val downState = rememberUpdatedState(onDown)
     val viewConfiguration = LocalViewConfiguration.current
     val touchSlop = viewConfiguration.touchSlop
     val longPressMillis = viewConfiguration.longPressTimeoutMillis
     return Modifier.pointerInput(touchSlop, longPressMillis) {
         while (true) {
             val observed = awaitPointerEventScope {
-                awaitTapOrLongPress(touchSlop, longPressMillis)
+                awaitTapOrLongPress(touchSlop, longPressMillis, downState.value)
             } ?: continue
             if (observed.longPress) {
                 longPressState.value?.invoke(observed.position, size)
@@ -52,6 +58,7 @@ private class ObservedTap(val position: Offset, val longPress: Boolean)
 private suspend fun AwaitPointerEventScope.awaitTapOrLongPress(
     touchSlop: Float,
     longPressMillis: Long,
+    onDown: ((Offset) -> Unit)? = null,
 ): ObservedTap? {
     var pending: PointerInputChange? = null
     while (pending == null) {
@@ -64,6 +71,8 @@ private suspend fun AwaitPointerEventScope.awaitTapOrLongPress(
     val pointerId = down.id
     val start = down.position
     val downTime = down.uptimeMillis
+    // 按下瞬间把模式快照交给调用方：此刻子节点的 clickable 还没机会改状态。
+    onDown?.invoke(start)
     var moved = false
     var up: PointerInputChange? = null
     while (true) {

@@ -26,7 +26,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -154,6 +153,14 @@ fun LibraryBrowseLayout(
         val pinnedCollected = pinned?.collected
         if (pinnedCollected == null) collected.take(collectedLimit)
         else pickPinned(pinnedCollected, collected) { it.id }
+    }
+    // 收藏专辑同理：平板上原来只有一行「收藏专辑 N 张」的入口，勾选与顺序自然无处生效。
+    val albums = remember(data) { data?.albums.orEmpty() }
+    val albumsLimit = if (tablet) 8 else 6
+    val tabletAlbumsShown = remember(pinned, albums, albumsLimit) {
+        val pinnedAlbums = pinned?.albums
+        if (pinnedAlbums == null) albums.take(albumsLimit)
+        else pickPinned(pinnedAlbums, albums) { it.id.toString() }
     }
     val loading = state is LibraryUiState.Loading || data?.let {
         it.playlistsLoading && it.createdPlaylists.isEmpty() && it.collectedPlaylists.isEmpty()
@@ -354,45 +361,34 @@ fun LibraryBrowseLayout(
                                     }
 
                                     LibrarySection.ALBUMS -> {
-                                        item(key = "albums_entry") {
-                                            Row(
-                                                Modifier
-                                                    .fillMaxWidth()
+                                        item(key = "albums_heading") {
+                                            LibrarySectionHeading(
+                                                "收藏专辑", albums.size > albumsLimit,
+                                                modifier = Modifier
                                                     .padding(rowPadding)
                                                     .padding(top = 16.dp)
-                                                    .clickable(role = Role.Button) {
-                                                        onOpenCollection(
-                                                            LibraryCollection.Albums
-                                                        )
-                                                    }
-                                                    .heightIn(min = 64.dp)
-                                                    .padding(vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                Icon(
-                                                    Icons.Rounded.Album,
-                                                    null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    "收藏专辑",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                Text(
-                                                    when {
-                                                        data?.albumsLoading == true -> "同步中"
-                                                        data?.albumsError != null -> "同步失败"
-                                                        else -> "${data?.albums?.size ?: 0} 张"
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Icon(
-                                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                                    null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                            ) { onOpenCollection(LibraryCollection.Albums) }
+                                        }
+                                        if (albums.isEmpty()) item(key = "albums_empty") {
+                                            LibraryEmptyLabel("还没有收藏专辑", Modifier.padding(rowPadding))
+                                        } else if (tabletAlbumsShown.isEmpty()) item(key = "albums_empty") {
+                                            LibraryEmptyLabel("未选择要显示的专辑", Modifier.padding(rowPadding))
+                                        } else item(key = "albums_shelf") {
+                                            LazyRow(
+                                                contentPadding = rowPadding,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                items(
+                                                    tabletAlbumsShown,
+                                                    key = { it.id }) { album ->
+                                                    ArtworkCard(
+                                                        album.title,
+                                                        album.cover,
+                                                        Modifier.width(if (tablet) 144.dp else 128.dp),
+                                                        subtitle = album.artist.joinToString(" / ") { it.name },
+                                                        reserveSubtitleSpace = true,
+                                                        onClick = { onOpenAlbum(album.id) })
+                                                }
                                             }
                                         }
                                     }
