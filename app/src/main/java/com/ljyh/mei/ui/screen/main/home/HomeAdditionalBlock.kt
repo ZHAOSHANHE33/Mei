@@ -88,10 +88,14 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
     }
     if (cards.isEmpty()) return
     if (title.isNotBlank()) Title(title)
+    // 「最近访问 / 最近常听」是浏览入口，不是播放器：卡片只负责进详情，不在这一排直接开播。
+    val browseOnly = block.positionCode == "PAGE_RECOMMEND_SHORTCUT"
+    val playlistTypes = setOf("list", "playlist", "play_list")
+    val podcastTypes = setOf("radio", "djradio", "podcast", "podcast_radio", "anchor")
     LazyRow(contentPadding = meiPageHorizontalPadding(), horizontalArrangement = Arrangement.spacedBy(homeCardSpacing())) {
         items(cards) { card ->
-            val type = card.text("resourceType")
-            val id = card.text("resourceId")
+            val type = card.text("resourceType").ifBlank { card.text("targetType") }.lowercase()
+            val id = card.text("resourceId").ifBlank { card.text("targetId") }
             val onCardClick: () -> Unit = {
                     albumJob?.cancel()
                     if (block.positionCode == "PAGE_RECOMMEND_ARTIST_TREND") {
@@ -104,10 +108,15 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
                         }
                     } else when (type) {
                         "album", "digital_album" -> Screen.Album.navigate(nav) { addPath(id) }
-                        "list", "playList", "playlist" -> Screen.PlayList.navigate(nav) { addPath(id) }
+                        in playlistTypes -> Screen.PlayList.navigate(nav) { addPath(id) }
                         "artist" -> Screen.Artist.navigate(nav) { addPath(id) }
+                        in podcastTypes -> if (id.isNotBlank()) Screen.PodcastDetail.navigate(nav) { addPath(id) }
                         "song" -> open("https://music.163.com/#/song?id=$id")
                         "djprogram" -> open("https://music.163.com/#/program?id=$id")
+                        else -> if (id.isNotBlank() && id.all(Char::isDigit)) {
+                            // 类型缺失时兜底：能当歌单打开就别让点击落空。
+                            Screen.PlayList.navigate(nav) { addPath(id) }
+                        }
                     }
             }
             if (block.positionCode == "PAGE_RECOMMEND_ARTIST_TREND") {
@@ -120,7 +129,7 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
             } else {
                 PlaylistCard(id = id, title = card.text("title"),
                     coverImg = card.text("coverImg").ifBlank { card.text("coverUrl") }, cardSize = shelfCardSize,
-                    showPlay = type in setOf("list", "playList", "playlist"),
+                    showPlay = !browseOnly && type in playlistTypes,
                     preparingPlayback = preparingPlaylistId == id,
                     onPlayClick = { playPlaylist(id) }, onClick = onCardClick,
                 )

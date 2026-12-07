@@ -52,6 +52,9 @@ object NetworkModule {
         encodeDefaults = true
         explicitNulls = false
         isLenient = true
+        // 网易云接口偶尔把本该是字符串的字段返回成 null（例如已下架歌手）。
+        // 有默认值的非空字段遇到 null 时退回默认值，避免单条脏数据把整个页面解析崩掉。
+        coerceInputValues = true
     }
 
     @Provides

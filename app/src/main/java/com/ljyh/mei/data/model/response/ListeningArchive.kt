@@ -40,25 +40,32 @@ data class RecentListeningData(val list: List<RecentListeningDto>? = null)
 @Serializable
 data class RecentListeningDto(val data: ArchiveSongDto? = null, val playTime: Long? = null)
 
-/** Both catalogue song shapes occur in the rank and cloud-history responses. */
+/**
+ * Both catalogue song shapes occur in the rank and cloud-history responses.
+ *
+ * 云历史里的条目可能已经下架 / 被合并，服务端会把 `name` 直接返回成 null
+ * （形如 `"ar":[{"id":0,"name":null}]`）。这里一律按可空处理，否则一条脏数据
+ * 就会让整页「最近收听」解析失败。
+ */
 @Serializable
 data class ArchiveSongDto(
-    val id: Long = 0, val name: String = "",
+    val id: Long = 0, val name: String? = null,
     val al: ArchiveAlbumDto? = null, val album: ArchiveAlbumDto? = null,
     val ar: List<ArchiveArtistDto> = emptyList(), val artists: List<ArchiveArtistDto> = emptyList(),
     val dt: Long? = null, val duration: Long? = null,
 ) {
     fun metadata(): MediaMetadata? {
-        if (id <= 0 || name.isBlank()) return null
+        val title = name?.takeIf { it.isNotBlank() } ?: return null
+        if (id <= 0) return null
         val release = al ?: album
-        return MediaMetadata(id, name, release?.picUrl.orEmpty(),
-            ar.ifEmpty { artists }.map { MediaMetadata.Artist(it.id, it.name, it.picUrl) },
+        return MediaMetadata(id, title, release?.picUrl.orEmpty(),
+            ar.ifEmpty { artists }.map { MediaMetadata.Artist(it.id, it.name.orEmpty(), it.picUrl) },
             dt ?: duration ?: 0, MediaMetadata.Album(release?.id ?: 0, release?.name.orEmpty()))
     }
 }
 @Serializable
-data class ArchiveAlbumDto(val id: Long = 0, val name: String = "", val picUrl: String? = null)
+data class ArchiveAlbumDto(val id: Long = 0, val name: String? = null, val picUrl: String? = null)
 @Serializable
-data class ArchiveArtistDto(val id: Long = 0, val name: String = "", val picUrl: String? = null)
+data class ArchiveArtistDto(val id: Long = 0, val name: String? = null, val picUrl: String? = null)
 
 data class ListeningTrack(val song: MediaMetadata, val playCount: Int? = null, val playedAt: Long? = null)
