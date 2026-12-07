@@ -90,7 +90,7 @@ class MediaUriProvider @Inject constructor(
             val track = musicFree.trackFor(mediaId) ?: throw SourceNotFoundException("MusicFree 歌曲信息已失效")
             val plugin = musicFree.snapshot().firstOrNull { it.id == track.pluginId }
             return selected(mediaId, CachedUrl(
-                audio.url, System.currentTimeMillis() + 60_000, baseKey, "musicfree",
+                audio.url, System.currentTimeMillis() + 60_000, requestKey, "musicfree",
                 PlaybackSourceInfo("MusicFree · ${plugin?.name.orEmpty()}", musicFreePlaybackQuality(audio.quality)),
                 "musicfree|$mediaId", audio.headers,
             ), recordPlayback)

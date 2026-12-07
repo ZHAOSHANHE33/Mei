@@ -2,13 +2,11 @@ package com.ljyh.mei.ui.component.player.sheet
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -52,16 +50,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import coil3.compose.AsyncImage
 import com.ljyh.mei.data.model.domain.MediaMetadata
-import com.ljyh.mei.data.model.domain.PLACEHOLDER_URI
 import com.ljyh.mei.data.model.domain.metadata
 import com.ljyh.mei.playback.queue.queueSource
-import com.ljyh.mei.playback.source.PodcastTrackRegistry
-import com.ljyh.mei.ui.component.ListenProgressBar
 import com.ljyh.mei.ui.component.sheet.MeiAdaptiveSheet
 import com.ljyh.mei.ui.component.sheet.meiSheetContentHeight
 import com.ljyh.mei.ui.component.sheet.rememberMeiAdaptiveSheetState
@@ -175,8 +169,6 @@ fun PlaylistContent(
                             item = row.item,
                             isCurrentPlaying = row.entryId == queue.currentEntryId,
                             isDragging = isDragging,
-                            progress = progressBySong[row.item.mediaId],
-                            playbackPositionMs = { player.currentPosition.coerceAtLeast(0L) },
                             dragHandle = Modifier
                                 .longPressDraggableHandle(
                                     onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
@@ -237,8 +229,6 @@ private fun QueueTrackRow(
     item: MediaItem,
     isCurrentPlaying: Boolean,
     isDragging: Boolean,
-    progress: PlaybackProgress?,
-    playbackPositionMs: () -> Long,
     dragHandle: Modifier,
     onItemClick: () -> Unit,
     onRemoveClick: () -> Unit,
@@ -250,70 +240,21 @@ private fun QueueTrackRow(
         else -> Color.Transparent
     }
     val titleColor = if (isCurrentPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    val isPending = item.localConfiguration?.uri.toString() == PLACEHOLDER_URI
-    val isPodcast = item.queueSource?.type == QueueSource.Type.PODCAST ||
-        PodcastTrackRegistry.contains(item.mediaId)
-
-    // 正在播放的这一集用实时位置，其余行用上一次落库的值：
-    // 否则队列一打开，当前集就停在上一次写库的位置，看着像卡住了。
-    val livePosition by produceState(0L, isCurrentPlaying) {
-        if (!isCurrentPlaying) return@produceState
-        while (true) {
-            value = playbackPositionMs()
-            delay(1_000L)
-        }
-    }
-    val totalMs = progress?.durationMs?.takeIf { it > 0L } ?: metadata?.duration ?: 0L
-    val listenedMs = when {
-        isCurrentPlaying -> livePosition
-        progress != null -> progress.positionMs
-        else -> 0L
-    }
-    val completed = progress?.completed == true && !isCurrentPlaying
-
-    val subtitle = if (isPodcast) {
-        when {
-            completed -> "已听完" + totalMs.takeIf { it > 0L }?.let { " · ${formatDuration(it)}" }.orEmpty()
-            progress != null || isCurrentPlaying -> buildString {
-                append("已听 ${formatDuration(listenedMs)}")
-                if (totalMs > 0L) append(" / ${formatDuration(totalMs)}")
-            }
-            totalMs > 0L -> "未播放 · ${formatDuration(totalMs)}"
-            else -> "未播放"
-        }
-    } else {
-        metadata?.let {
-            val artists = it.artists.joinToString(", ") { artist -> artist.name }
-            if (artists.isBlank()) formatDuration(it.duration) else "$artists · ${formatDuration(it.duration)}"
-        } ?: if (isPending) {
-            "正在获取歌曲信息"
-        } else {
-            // 没拿到元数据又不是占位符：接口确实查不到，不再假装还在加载。
-            "未知节目"
-        }
-    }
-    val showBar = isPodcast && (progress != null || isCurrentPlaying)
-    val fraction = when {
-        completed -> 1f
-        totalMs <= 0L -> 0f
-        else -> (listenedMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
-    }
-    val barColor = when {
-        completed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-        isCurrentPlaying -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-    }
+    val subtitle = metadata?.let {
+        val artists = it.artists.joinToString(", ") { artist -> artist.name }
+        if (artists.isBlank()) formatDuration(it.duration) else "$artists · ${formatDuration(it.duration)}"
+    } ?: "正在获取歌曲信息"
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 1.dp)
-            .heightIn(min = 56.dp)
+            .padding(vertical = 2.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(background)
             .clickable(onClick = onItemClick)
-            .padding(start = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(start = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (metadata?.coverUrl?.isNotBlank() == true) {
@@ -321,11 +262,11 @@ private fun QueueTrackRow(
                 model = metadata.coverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)),
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
             )
         } else {
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+                Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
@@ -336,47 +277,26 @@ private fun QueueTrackRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(
                 text = metadata?.title ?: item.mediaMetadata.title?.toString() ?: "正在加载歌曲",
-                // 统一单行 13sp，把宽度让给标题；放不下时横向滚动，不再用省略号吃掉末尾集数。
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (isCurrentPlaying) FontWeight.Bold else FontWeight.Medium,
                 color = titleColor,
                 maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier.basicMarquee(),
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                color = if (isPodcast && (completed || progress != null)) barColor
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (showBar) {
-                Spacer(Modifier.height(4.dp))
-                ListenProgressBar(
-                    fraction = fraction,
-                    color = barColor,
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-            }
         }
 
-        Box(modifier = dragHandle.size(40.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Rounded.DragHandle,
-                contentDescription = "长按调整顺序",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+        Box(modifier = dragHandle.size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.DragHandle, contentDescription = "长按调整顺序", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = onRemoveClick, modifier = Modifier.size(36.dp)) {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = "从队列移除",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
+        IconButton(onClick = onRemoveClick, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.Close, contentDescription = "从队列移除", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

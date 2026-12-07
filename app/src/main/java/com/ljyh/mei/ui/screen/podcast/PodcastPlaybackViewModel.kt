@@ -71,7 +71,7 @@ class PodcastPlaybackViewModel @Inject constructor(
                 items = pairs,
                 position = startMs,
                 source = QueueSource(QueueSource.Type.PODCAST, episode.radioId.toString(), title),
-            ).startingAt(songId, startMs)
+            ).startingAt(songId)
         } finally {
             _preparingId.value = null
         }
