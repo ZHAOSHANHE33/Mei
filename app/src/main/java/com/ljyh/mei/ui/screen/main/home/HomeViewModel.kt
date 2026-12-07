@@ -17,6 +17,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val repository: HomeRepository,
     private val playlists: com.ljyh.mei.data.repository.PlaylistRepository,
+    private val podcasts: com.ljyh.mei.data.repository.PodcastRepository,
     private val colorRepository: ColorRepository
 ) : ViewModel() {
 
@@ -74,6 +75,22 @@ class HomeViewModel @Inject constructor(
             }) { "暂时无法获取所属专辑" }
         }
 
+    /**
+     * 「最近常听 / 最近访问」里卡片的 resourceType 不固定：服务端可能给空串、数字码或没见过的名字。
+     * 类型认不出来时不能按 id 硬猜（电台 id 进歌单页会直接报错），这里依次探明：
+     * 电台本身 → 单集节目反查电台 → 歌单 → 都打不开就明说。
+     */
+    suspend fun resolveCardTarget(id: String): HomeCardTarget {
+        val numeric = id.toLongOrNull() ?: return HomeCardTarget.Unavailable
+        val asRadio = podcasts.programs(radioId = numeric, limit = 1)
+        if (asRadio is Resource.Success &&
+            (asRadio.data.programs.isNotEmpty() || asRadio.data.count > 0)
+        ) return HomeCardTarget.Radio(numeric)
+        podcasts.radioIdForProgram(numeric)?.let { return HomeCardTarget.Radio(it) }
+        return if (playlists.getPlaylistDetail(id) is Resource.Success) HomeCardTarget.Playlist(id)
+        else HomeCardTarget.Unavailable
+    }
+
     /** Returns immediately when a card re-enters composition, avoiding its fallback-color flash. */
     fun getCachedColor(url: String) = colorRepository.getFromMemory(url)
 
@@ -84,4 +101,11 @@ class HomeViewModel @Inject constructor(
 
 
 
+}
+
+/** 首页卡片点下去要去的目标。 */
+sealed interface HomeCardTarget {
+    data class Radio(val radioId: Long) : HomeCardTarget
+    data class Playlist(val id: String) : HomeCardTarget
+    data object Unavailable : HomeCardTarget
 }

@@ -1,6 +1,7 @@
 package com.ljyh.mei.data.network.api
 
 import com.ljyh.mei.data.model.api.GetFloorComment
+import com.ljyh.mei.data.model.podcast.ProgramDetail
 import com.ljyh.mei.data.model.podcast.RadioPrograms
 import com.ljyh.mei.data.model.podcast.SubscribedRadios
 import com.ljyh.mei.data.model.response.AlbumDynamic
@@ -73,5 +74,11 @@ class WeApiService(private val http: NeteaseHttp) {
             "offset" to offset.toString(),
             "asc" to asc.toString(),
         ),
+    )
+
+    /** 单集节目详情：首页卡片只给了节目 id 时，用它反查所属电台。 */
+    suspend fun getProgramDetail(programId: Long): ProgramDetail = http.post(
+        base, "/weapi/dj/program/detail",
+        mapOf("id" to programId.toString()),
     )
 }

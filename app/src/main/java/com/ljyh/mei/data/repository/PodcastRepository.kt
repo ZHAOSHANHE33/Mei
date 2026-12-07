@@ -44,6 +44,20 @@ class PodcastRepository @Inject constructor(
         programs.filter { (it.mainSong?.id ?: 0) > 0 }
 
     /**
+     * 节目 id → 所属电台 id。
+     *
+     * 首页「最近常听」里有些卡片给的是单集节目 id，直接当电台 id 传给播客页会取不到节目，
+     * 当歌单打开又会解析失败。这里用它反查电台，失败返回 null 交给上层兜底。
+     */
+    suspend fun radioIdForProgram(programId: Long): Long? {
+        if (programId <= 0L) return null
+        val result = safeApiCall { weApiService.getProgramDetail(programId) }
+        val detail = (result as? Resource.Success)?.data ?: return null
+        val radioId = detail.program?.radio?.id ?: 0L
+        return radioId.takeIf { it > 0L }
+    }
+
+    /**
      * 把接口错误码翻成人话。
      *
      * 405 / 429 是网易云的频控——短时间连发多次请求就会命中，

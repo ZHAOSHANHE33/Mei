@@ -89,3 +89,13 @@ data class DjProgramAlbum(
     val name: String? = null,
     val picUrl: String? = null,
 )
+
+/**
+ * 单集节目详情。首页「最近常听」里有时候给的是节目 id（而不是电台 id），
+ * 需要顺着它找回所属电台才能进入播客页。
+ */
+@Serializable
+data class ProgramDetail(
+    val code: Int = 0,
+    val program: DjProgram? = null,
+)

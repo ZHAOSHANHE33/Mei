@@ -94,7 +94,15 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
     val podcastTypes = setOf("radio", "djradio", "podcast", "podcast_radio", "anchor")
     LazyRow(contentPadding = meiPageHorizontalPadding(), horizontalArrangement = Arrangement.spacedBy(homeCardSpacing())) {
         items(cards) { card ->
-            val type = card.text("resourceType").ifBlank { card.text("targetType") }.lowercase()
+            // 服务端有的卡片给字符串类型（playlist/radio/…），有的给数字码（1000/1009/…），统一归一化。
+            val rawType = card.text("resourceType").ifBlank { card.text("targetType") }
+            val type = when (rawType.lowercase()) {
+                "1" -> "song"
+                "10" -> "album"
+                "1000" -> "playlist"
+                "1009" -> "radio"
+                else -> rawType.lowercase()
+            }
             val id = card.text("resourceId").ifBlank { card.text("targetId") }
             val onCardClick: () -> Unit = {
                     albumJob?.cancel()
@@ -113,9 +121,20 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
                         in podcastTypes -> if (id.isNotBlank()) Screen.PodcastDetail.navigate(nav) { addPath(id) }
                         "song" -> open("https://music.163.com/#/song?id=$id")
                         "djprogram" -> open("https://music.163.com/#/program?id=$id")
-                        else -> if (id.isNotBlank() && id.all(Char::isDigit)) {
-                            // 类型缺失时兜底：能当歌单打开就别让点击落空。
-                            Screen.PlayList.navigate(nav) { addPath(id) }
+                        else -> if (id.isNotBlank()) {
+                            // 类型认不出来时不能硬当歌单：可能是电台或单集节目，先探明再跳。
+                            albumJob = scope.launch {
+                                when (val target = viewModel.resolveCardTarget(id)) {
+                                    is HomeCardTarget.Radio ->
+                                        Screen.PodcastDetail.navigate(nav) { addPath(target.radioId.toString()) }
+                                    is HomeCardTarget.Playlist ->
+                                        Screen.PlayList.navigate(nav) { addPath(target.id) }
+                                    HomeCardTarget.Unavailable -> android.widget.Toast.makeText(
+                                        context, "这条内容暂时打不开，下拉刷新后再试",
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
                         }
                     }
             }
