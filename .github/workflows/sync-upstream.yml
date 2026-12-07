@@ -1,6 +1,6 @@
-name: Sync Upstream (Godwin9527/Mei)
+name: Sync Upstream (ljyh223/Mei)
 
-# 定时检查直接上游 Godwin9527/Mei，有新提交时：
+# 定时检查直接上游 ljyh223/Mei（3.0 起改跟最上游），有新提交时：
 #   - 能干净合并 → 自动建分支（版本号自动 +1）+ 开 PR，等一键合并
 #   - 只有 app/build.gradle.kts 版本号冲突 → 自动解冲突（保留上游文件为底，版本号换成本仓并 +1）+ 开 PR
 #   - 其他文件冲突 → 不动任何分支，开 Issue 列出冲突文件
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      UPSTREAM_REPO: Godwin9527/Mei
+      UPSTREAM_REPO: ljyh223/Mei
       UPSTREAM_BRANCH: main
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # 没有这个变量时 gh 会去猜仓库，曾把 issue 建到上游（上游关了 issues 直接报错）
@@ -151,9 +151,9 @@ jobs:
           gh pr create -R "${GH_REPO}" \
             --base main \
             --head "${BRANCH}" \
-            --title "同步上游 Godwin9527/Mei（${{ steps.check.outputs.upstream_sha }}）" \
+            --title "同步上游 ljyh223/Mei（${{ steps.check.outputs.upstream_sha }}）" \
             --body "$(printf '%s\n' \
-              "自动同步 [Godwin9527/Mei](https://github.com/${UPSTREAM_REPO}) 的最新提交。" \
+              "自动同步 [ljyh223/Mei](https://github.com/${UPSTREAM_REPO}) 的最新提交。" \
               "" \
               "**冲突处理：** ${CONFLICT_NOTE}" \
               "" \
@@ -178,7 +178,7 @@ jobs:
           gh issue create -R "${GH_REPO}" \
             --title "${TITLE}" \
             --body "$(printf '%s\n' \
-              "上游 [Godwin9527/Mei](https://github.com/${UPSTREAM_REPO}) 有新提交（\`${{ steps.check.outputs.upstream_sha }}\`），但带来的改动与本分支定制冲突（不只是版本号），已自动放弃本次合并，**仓库未做任何改动**。" \
+              "上游 [ljyh223/Mei](https://github.com/${UPSTREAM_REPO}) 有新提交（\`${{ steps.check.outputs.upstream_sha }}\`），但带来的改动与本分支定制冲突（不只是版本号），已自动放弃本次合并，**仓库未做任何改动**。" \
               "" \
               "冲突文件：" \
               "" \
