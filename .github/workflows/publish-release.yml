@@ -42,6 +42,18 @@ jobs:
           cp "$x86" "rel/NetMusic-${{ inputs.tag }}-x86_64.apk"
           ls -la rel
 
+      - name: Resolve built commit
+        id: target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # tag 必须打在真正被编译的那个提交上，而不是默认分支 HEAD
+          sha=$(gh api "repos/$GH_REPO/actions/runs/${{ inputs.run_id }}" --jq .head_sha)
+          test -n "$sha" && test "$sha" != "null"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "构建提交：$sha"
+
       - name: Create or update release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,6 +61,7 @@ jobs:
           NOTES: ${{ inputs.body }}
         run: |
           gh release create "${{ inputs.tag }}" rel/*.apk \
+            --target "${{ steps.target.outputs.sha }}" \
             --title "${{ inputs.title || format('NetMusic {0}', inputs.tag) }}" \
             --notes "$NOTES" --latest || \
           gh release upload "${{ inputs.tag }}" rel/*.apk --clobber
