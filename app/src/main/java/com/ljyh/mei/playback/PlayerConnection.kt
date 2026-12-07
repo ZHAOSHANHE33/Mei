@@ -16,6 +16,7 @@ import com.ljyh.mei.di.AppDatabase
 import com.ljyh.mei.extensions.currentMetadata
 import com.ljyh.mei.playback.queue.ListQueue
 import com.ljyh.mei.playback.queue.QueueSource
+import com.ljyh.mei.playback.queue.queueSource
 import com.ljyh.mei.utils.log.reportException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,6 +53,8 @@ class PlayerConnection(
     )
 
     val mediaMetadata = MutableStateFlow(player.currentMetadata)
+    /** 当前队列来源（歌单 / 专辑 / 电台…），音乐库首页据此判断哪张卡片正在播放。 */
+    val currentQueueSource = MutableStateFlow(player.currentMediaItem?.queueSource)
     val queueState = service.queueManager.state
     val isFMMode = service.queueManager.fmMode
 
@@ -163,6 +166,7 @@ class PlayerConnection(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         mediaMetadata.value = mediaItem?.metadata
+        currentQueueSource.value = mediaItem?.queueSource
         updateCanSkipPreviousAndNext()
     }
 

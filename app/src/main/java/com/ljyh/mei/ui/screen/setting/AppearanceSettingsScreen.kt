@@ -38,10 +38,13 @@ import com.ljyh.mei.ui.screen.setting.component.dialog.ColorPreset
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
 
+// 0 表示沿用主题默认字号，其余直接给像素值，便于逐级微调。
+private val PlayerTitleSizeOptions = listOf(0, 16, 18, 20, 22, 24, 26, 28, 30)
+private val PodcastTextSizeOptions = listOf(12, 13, 14, 15, 16, 17, 18, 20, 22)
+
 private val themeColorPresets = listOf(
     ColorPreset("蓝色", Color(0xFF0061A4)),
-    ColorPreset("紫色", Color(0xFF6750A4)),
-    ColorPreset("红色", Color(0xFFB3261E)),
+    ColorPreset("紫色", Color(0xFF6750A4)),    ColorPreset("红色", Color(0xFFB3261E)),
     ColorPreset("洋红", Color(0xFFB91690)),
     ColorPreset("青绿", Color(0xFF008577)),
     ColorPreset("绿色", Color(0xFF34883F)),

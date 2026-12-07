@@ -78,13 +78,45 @@ val ShowLyricPhoneticKey = booleanPreferencesKey("showLyricPhonetic")
 val ShowLyricTransitionKey = booleanPreferencesKey("showLyricTransition")
 val SeekOnLyricTapKey = booleanPreferencesKey("seekOnLyricTap")
 
+/** 歌词页控制栏是否在 3 秒后自动收起。关闭后控制栏常驻，只有上下滑动歌词才切换。 */
+val LyricsControlsAutoHideKey = booleanPreferencesKey("lyricsControlsAutoHide")
+
 val AccompanimentLyricTextSizeKey = stringPreferencesKey("accompanimentLyricTextSize")
 val AccompanimentLyricTextBoldKey = booleanPreferencesKey("accompanimentLyricTextBold")
 
 val PhoneticLyricTextSizeKey = stringPreferencesKey("phoneticLyricTextSize")
 val PhoneticLyricTextBoldKey = booleanPreferencesKey("phoneticLyricTextBold")
 
+/**
+ * 已废弃：2.3.9 起「播完是否循环」由播放器上的四态模式（列表 / 随机 / 单曲 / 顺序）决定，
+ * 这个开关的默认值只在设置页有 true，DataStore 里没写过时读出来是 null，
+ * 曾是「图标循环、实际播完停止」的根因。常量保留只为兼容老设备上的残留偏好，不再读取。
+ */
 val LoopPlaybackKey = booleanPreferencesKey("loopPlayback")
+
+// 字号（单位 sp，0 表示沿用主题默认值）。
+val PlayerTitleFontSizeKey = intPreferencesKey("appearance.playerTitleFontSize")
+val PodcastTextSizeKey = intPreferencesKey("appearance.podcastTextSize")
+const val DefaultPodcastTextSize = 15
+
+/** 播客节目列表排序方式，记住上次选择。 */
+val PodcastSortKey = stringPreferencesKey("podcast.sort")
+
+/** 最近收听的那一集播客，音乐库卡片据此直接续播。JSON，见 RecentPodcastCodec。 */
+val RecentPodcastKey = stringPreferencesKey("podcast.recentEpisode")
+
+/** 音乐库区块顺序，按逗号分隔的区块 id 保存。 */
+val LibrarySectionOrderKey = stringPreferencesKey("library.sectionOrder")
+
+/** 音乐库首页通栏卡的高度（dp），统管喜欢、歌单、专辑、播客四类卡片。 */
+val LibraryCardHeightKey = intPreferencesKey("library.cardHeight")
+
+/** 各区块内勾选上首页的条目，JSON：{"created":["id",...],"collected":[...],"albums":[...]} */
+val LibraryPinnedKey = stringPreferencesKey("library.pinned")
+
+/** 按队列来源记忆的播放模式，JSON：{"playlist:123":{"shuffle":true,"repeat":1}} */
+val PlayModeMemoryKey = stringPreferencesKey("playback.modeMemory")
+
 val KeepPlayerScreenOnKey = booleanPreferencesKey("keepPlayerScreenOn")
 val NoAudioSourceKey = booleanPreferencesKey("noAudioSource")
 val SmartTransitionEnabledKey = booleanPreferencesKey("smartTransition.enabled")

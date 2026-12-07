@@ -43,6 +43,7 @@ import com.ljyh.mei.ui.component.player.overlay.*
 import com.ljyh.mei.ui.component.player.sheet.PlaylistContent
 import com.ljyh.mei.ui.component.player.state.PlayerStateContainer
 import com.ljyh.mei.ui.component.sheet.*
+import com.ljyh.mei.ui.component.utils.rememberTapObserver
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
@@ -124,9 +125,15 @@ internal fun TabletPlayerScreen(
     val edgeAlpha = if (edge != null) edgeReveal else 0f
     val foreground = if (edgeAlpha > .5f) playerForegroundForBackground(edge?.controlsColor) else Color.White
     val artwork: @Composable (Modifier, Float) -> Unit = { artworkModifier, expansion ->
+        // 封面里挂着长按看大图和横滑切歌，它们会消费点击，所以这里用旁听式手势：点封面进歌词。
+        val coverTap = rememberTapObserver(onTap = { _, _ ->
+            if (sheet.isExpanded && !overlays.detailsVisible.value) {
+                overlays.selectPanel(PlayerPanel.Lyrics)
+            }
+        })
         TabletPlayerArtwork(
             metadata, playing, activeDynamicCover,
-            artworkModifier.onGloballyPositioned {
+            artworkModifier.then(coverTap).onGloballyPositioned {
                 artworkBounds = Rect(it.positionInRoot(), it.size.toSize())
                 landscapeArtworkExpansion = expansion
             }.graphicsLayer { alpha = if (sharedArtworkVisible) 0f else 1f },

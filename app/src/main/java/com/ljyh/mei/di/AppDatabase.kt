@@ -16,9 +16,11 @@ import com.ljyh.mei.data.model.room.CachedLyric
 import com.ljyh.mei.data.model.room.DownloadTask
 import com.ljyh.mei.data.model.room.Like
 import com.ljyh.mei.data.model.room.PlaybackHistory
+import com.ljyh.mei.data.model.room.PlaybackProgress
 import com.ljyh.mei.data.model.room.Playlist
 import com.ljyh.mei.data.model.room.PlaylistSongCrossRef
 import com.ljyh.mei.data.model.room.QQSong
+import com.ljyh.mei.data.model.room.QueueResume
 import com.ljyh.mei.data.model.room.Song
 import com.ljyh.mei.di.dao.AlbumSubscriptionDao
 import com.ljyh.mei.di.dao.AlbumsDao
@@ -29,16 +31,19 @@ import com.ljyh.mei.di.dao.HistoryDao
 import com.ljyh.mei.di.dao.LikeDao
 import com.ljyh.mei.di.dao.PlaylistDao
 import com.ljyh.mei.di.dao.PlaylistSongCrossRefDao
+import com.ljyh.mei.di.dao.PlaybackProgressDao
 import com.ljyh.mei.di.dao.QQSongDao
+import com.ljyh.mei.di.dao.QueueResumeDao
 import com.ljyh.mei.di.dao.SongDao
 
 @Database(
     entities = [
         CacheColor::class, Song::class, Like::class, QQSong::class, Playlist::class,
         PlaybackHistory::class, AlbumEntity::class, ArtistEntity::class, AlbumArtistCrossRef::class,
-        CachedLyric::class, DownloadTask::class, PlaylistSongCrossRef::class, AlbumSubscription::class
+        CachedLyric::class, DownloadTask::class, PlaylistSongCrossRef::class,
+        PlaybackProgress::class, QueueResume::class, AlbumSubscription::class,
     ],
-    version = 20
+    version = 24
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -53,6 +58,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun cachedLyricDao(): CachedLyricDao
     abstract fun downloadDao(): DownloadDao
     abstract fun playlistSongCrossRefDao(): PlaylistSongCrossRefDao
+    abstract fun playbackProgressDao(): PlaybackProgressDao
+    abstract fun queueResumeDao(): QueueResumeDao
 
     companion object {
         val MIGRATION_8_9 = object : Migration(8, 9) {
@@ -203,6 +210,93 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_19_20 = object : Migration(19, 20) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // 上游 2.2.0 的 19->20 建订阅表，本仓这一版建播放进度表；
+                // 两个分支共用了同一个版本号，这里把两张表都建好，谁升上来都不会缺表。
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `album_subscription` (
+                        `userId` TEXT NOT NULL,
+                        `albumId` INTEGER NOT NULL,
+                        `subscribed` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`userId`, `albumId`)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `playback_progress` (
+                        `songId` TEXT NOT NULL,
+                        `positionMs` INTEGER NOT NULL,
+                        `durationMs` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`songId`)
+                    )
+                """.trimIndent())
+            }
+        }
+
+        val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 听完不再删行，改为打上 completed 标记；旧记录一律视为未听完。
+                // 从上游 2.2.0 升上来时这张表可能还不存在，兜底直接建全量表。
+                runCatching {
+                    db.execSQL("ALTER TABLE `playback_progress` ADD COLUMN `completed` INTEGER NOT NULL DEFAULT 0")
+                }.onFailure {
+                    db.execSQL("""
+                        CREATE TABLE IF NOT EXISTS `playback_progress` (
+                            `songId` TEXT NOT NULL,
+                            `positionMs` INTEGER NOT NULL,
+                            `durationMs` INTEGER NOT NULL,
+                            `updatedAt` INTEGER NOT NULL,
+                            `completed` INTEGER NOT NULL DEFAULT 0,
+                            PRIMARY KEY(`songId`)
+                        )
+                    """.trimIndent())
+                }
+            }
+        }
+
+        val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 歌单 / 专辑 / 电台的「上次播到哪一条」，与 playback_progress 的秒级进度分开。
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `queue_resume` (
+                        `queueKey` TEXT NOT NULL,
+                        `mediaId` TEXT NOT NULL,
+                        `indexInList` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`queueKey`)
+                    )
+                """.trimIndent())
+            }
+        }
+
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 记住「哪一首」的同时也记住歌名与封面，首页卡片未播放时也能显示曲名。
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `queue_resume_new` (
+                        `queueKey` TEXT NOT NULL,
+                        `mediaId` TEXT NOT NULL,
+                        `indexInList` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `mediaTitle` TEXT NOT NULL,
+                        `coverUrl` TEXT NOT NULL,
+                        PRIMARY KEY(`queueKey`)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT OR IGNORE INTO `queue_resume_new`
+                        (`queueKey`, `mediaId`, `indexInList`, `updatedAt`, `mediaTitle`, `coverUrl`)
+                    SELECT `queueKey`, `mediaId`, `indexInList`, `updatedAt`, '', ''
+                    FROM `queue_resume`
+                """.trimIndent())
+                db.execSQL("DROP TABLE IF EXISTS `queue_resume`")
+                db.execSQL("ALTER TABLE `queue_resume_new` RENAME TO `queue_resume`")
+            }
+        }
+
+        /** 3.0.0 合入上游后新增订阅表，兼容从 2.5.x（v23）直接升上来。 */
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `album_subscription` (
                         `userId` TEXT NOT NULL,
@@ -219,8 +313,8 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
             MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
             MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
+            MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
         )
-
         @Volatile
         private var INSTANCE: AppDatabase? = null
 

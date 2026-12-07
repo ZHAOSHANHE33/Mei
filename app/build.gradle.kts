@@ -22,8 +22,10 @@ android {
         applicationId = "com.ljyh.mei"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.2.0"
+        versionCode = 30
+        versionName = "3.0.0"
+        versionCode = 30
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,8 +39,30 @@ android {
         }
     }
 
+    // CI 用仓库内固定的 debug keystore 显式签名，保证跨构建签名一致、可覆盖安装。
+    // workflow 会先把 android/debug.keystore.b64 解码到 android/debug.keystore。
+    signingConfigs {
+        create("ciDebug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        // CI 用固定签名 + 与 release 相同的代码/资源压缩，把包体从 ~128MB 瘦到 ~25MB；
+        // proguard 规则与 release 共用，避免序列化类被裁掉。
+        debug {
+            signingConfig = signingConfigs.getByName("ciDebug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

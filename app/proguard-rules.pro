@@ -23,3 +23,8 @@
 
 # zstd-jni resolves these classes and methods by their original JNI names.
 -keep class com.github.luben.zstd.** { *; }
+
+# kotlinx.serialization: 保留 @Serializable 生成类，避免 R8 裁掉导致 JSON 解析崩溃
+-keepclassmembers class kotlinx.serialization.** { *; }
+-if @kotlinx.serialization.Serializable class **
+-keep class <1>$$serializer { *; }

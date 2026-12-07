@@ -100,6 +100,7 @@ import com.ljyh.mei.playback.queue.QueueMetadataResolver
 import com.ljyh.mei.playback.queue.PlaybackQueueManager
 import com.ljyh.mei.playback.queue.PlaybackQueueSnapshotCodec
 import com.ljyh.mei.playback.queue.QueueSource
+import com.ljyh.mei.playback.queue.queueSource
 import com.ljyh.mei.playback.sleep.SleepDetectionController
 import com.ljyh.mei.playback.sleep.SleepTimer
 import com.ljyh.mei.playback.source.CacheManager
@@ -224,6 +225,9 @@ class MusicService : MediaLibraryService(),
     lateinit var historyRepository: HistoryRepository
 
     @Inject
+    lateinit var queueResumeRepository: com.ljyh.mei.di.repository.QueueResumeRepository
+
+    @Inject
     lateinit var songRepository: SongRepository
     @Inject
     lateinit var lyricManager: LyricManager
@@ -281,6 +285,8 @@ class MusicService : MediaLibraryService(),
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         historyJob?.cancel()
                         if (mediaItem != null) {
+                            // 音乐库首页卡片要显示「上次播到第几首」，切歌时顺手记一笔。
+                            recordQueueResume(mediaItem)
                             historyJob = scope.launch {
                                 delay(5000L.milliseconds)
                                 try {
@@ -840,6 +846,29 @@ class MusicService : MediaLibraryService(),
      * Applies a per-song EQ profile when auto EQ is enabled. The profile is fetched off the
      * playback thread; a missing analysis simply restores the user's saved profile.
      */
+    /**
+     * 记下这个歌单 / 专辑 / 电台播到了队列里的哪一条。
+     * 卡片上的「第 8 首」和下次点播放键的落点都靠它。
+     */
+    private fun recordQueueResume(item: MediaItem) {
+        if (item.mediaId.isBlank()) return
+        val key = com.ljyh.mei.di.repository.queueResumeKeyOf(item.queueSource) ?: return
+        val index = player.currentMediaItemIndex
+        if (index < 0) return
+        val meta = item.mediaMetadata
+        val title = meta.title?.toString().orEmpty()
+        val cover = meta.artworkUri?.toString().orEmpty()
+        scope.launch {
+            try {
+                queueResumeRepository.record(key, item.mediaId, index, title, cover)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag("MusicService").e(e, "save queue resume failed")
+            }
+        }
+    }
+
     private fun observeAutoEq(scope: CoroutineScope) {
         val enabled = dataStore.data.map { preferences ->
             (preferences[com.ljyh.mei.constants.AutoEqEnabledKey] ?: false) to

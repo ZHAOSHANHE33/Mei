@@ -17,10 +17,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -36,7 +37,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -51,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.Offset
@@ -107,6 +113,7 @@ import com.ljyh.mei.ui.component.sheet.BottomSheetMorphSpec
 import com.ljyh.mei.ui.component.sheet.BottomSheetState
 import com.ljyh.mei.ui.component.sheet.HorizontalSwipeDirection
 import com.ljyh.mei.ui.component.utils.lerp
+import com.ljyh.mei.ui.component.utils.rememberTapObserver
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
@@ -388,10 +395,20 @@ fun AppleMusicPlayer(
         // The graphics layer scales around its center. Interpolate the visible artwork bounds,
         // then convert back to the layer's layout bounds; otherwise the shrinking scale adds a
         // second vertical motion near the lyric header (and on the way back).
+        //
+        // 播放时封面会从 0.85 放大到 1.0（约 +17.6%）。若按中心向四周扩，视觉下沿会多出
+        // (expandedVisualSize - expandedSize)/2 ≈ 20~30dp，正好压住下方标题的第一行。
+        // 所以放大改成「底部固定、向上生长」：视觉下沿始终停在 expandedTop + expandedSize。
+        val artworkBottom = expandedTop + expandedSize
+        val desiredVisualTop = artworkBottom - expandedVisualSize
+        val normalPathBounds = Rect(
+            // 小屏上向上扩张可能顶进状态栏，此时以安全区下沿为准。
+            Offset(expandedStart - expandedVisualInset, maxOf(desiredVisualTop, topSafeArea)),
+            Size(expandedVisualSize, expandedVisualSize),
+        )
         val visualBounds = resolveAppleArtworkBounds(
             miniBounds = Rect(Offset(miniStart, miniTop), Size(miniSize, miniSize)),
-            normalPathBounds = Rect(Offset(expandedStart - expandedVisualInset, expandedTop - expandedVisualInset),
-                Size(expandedVisualSize, expandedVisualSize)),
+            normalPathBounds = normalPathBounds,
             headerBounds = Rect(Offset(headerStart, headerTop), Size(headerSize, headerSize)),
             sheetProgress = coverProgress,
             headerProgress = lyricAnimFraction,
@@ -428,9 +445,58 @@ fun AppleMusicPlayer(
         val mShadowElevation = 16.dp * shadowAlpha * (1f - edgeExtensionAlpha)
 
         // --- 3. UI Structure ---
+        // 封面区实际上由原生 TextureView（动态封面）承载，挂在子节点上的点击会被它吃掉，
+        // 所以在根节点旁听点击：Initial 阶段读取、不消费，命中封面区就进歌词。
+        val coverBottomPx = visualTop + visualSize
+        val coverTapSlackPx = with(density) { 12.dp.toPx() }
+        val headerTapSlackPx = with(density) { 20.dp.toPx() }
+        // 标题行「封面」胶囊在根节点里的位置。胶囊本身是 clickable，但播放器这一层
+        // 图层很密，实测点击会被吃掉；把位置上报进来，让已经验证灵敏的旁听链路兜底。
+        var coverActionBounds by remember { mutableStateOf<Rect?>(null) }
+        val coverActionSlackPx = with(density) { 6.dp.toPx() }
+        // 按下那一刻的模式：胶囊点击会在抬起时把 detailsVisible 改掉，若在抬起时才读，
+        // 这次点击会被误判成「点封面进歌词」，表现成点了没反应。
+        var lyricsAtDown by remember { mutableStateOf(false) }
+        val coverTapModifier = rememberTapObserver(
+            onDown = { lyricsAtDown = overlayHandler.detailsVisible.value },
+            onTap = { offset, _ ->
+                if (!state.isExpanded) {
+                    // 折叠态：只有点在 mini 封面本身才展开，避免吞掉播放条上的按钮。
+                    if (visualBounds.contains(offset)) state.expandSoft()
+                } else if (lyricsAtDown) {
+                    // 歌词态：两个入口都回封面 —— 左上角那张收起来的小封面，
+                    // 以及标题行右侧的「封面」胶囊。
+                    val inHeader = offset.x >= headerStart - headerTapSlackPx &&
+                        offset.x <= headerStart + headerSize + headerTapSlackPx &&
+                        offset.y >= headerTop - headerTapSlackPx &&
+                        offset.y <= headerTop + headerSize + headerTapSlackPx
+                    val inCoverAction = coverActionBounds?.let { bounds ->
+                        offset.x >= bounds.left - coverActionSlackPx &&
+                            offset.x <= bounds.right + coverActionSlackPx &&
+                            offset.y >= bounds.top - coverActionSlackPx &&
+                            offset.y <= bounds.bottom + coverActionSlackPx
+                    } ?: false
+                    if (inHeader || inCoverAction) overlayHandler.showLyrics()
+                } else if (offset.y <= coverBottomPx + coverTapSlackPx) {
+                    // 用 selectPanel 而非 toggle：点封面必定进入歌词。
+                    overlayHandler.selectPanel(PlayerPanel.Lyrics)
+                }
+            },
+            onLongPress = { offset, _ ->
+                if (state.isExpanded && !overlayHandler.detailsVisible.value &&
+                    offset.y <= coverBottomPx && mediaMetadata != null
+                ) {
+                    showFullImage = true
+                }
+            },
+        )
+        // 旁听手势只在「已展开」时挂到弹层根节点上：折叠态根节点仍是全屏布局，
+        // 一旦带上 pointerInput 就会被命中测试选中，把首页内容区的点击全挡在后面
+        // （底部导航在 Scaffold 的 bottomBar 里、画在弹层之上，所以只有它还能点）。
+        val sheetTapModifier = if (state.isExpanded) coverTapModifier else Modifier
         BottomSheet(
             state = state,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(sheetTapModifier),
             backgroundColor = if (useContainerExpansion) Color(0xFF202024) else Color.Transparent,
             expansionBounds = measuredMini.takeIf { useContainerExpansion },
             expansionRadius = MiniPlayerBarHeight / 2,
@@ -513,20 +579,6 @@ fun AppleMusicPlayer(
                                 width = with(density) { finalSize.toDp() },
                                 height = with(density) { finalSize.toDp() },
                             )
-                            .combinedClickable(
-                                onClick = {
-                                    if (!state.isExpanded) {
-                                        state.expandSoft()
-                                    } else {
-                                        toggleLyrics()
-                                    }
-                                },
-                                onLongClick = {
-                                    if (state.isExpanded) {
-                                        showFullImage = true
-                                    }
-                                },
-                            ),
                     ) {
                         val currentMetadata = currentMedia
                         val activeCover = dynamicCover?.takeIf {
@@ -575,6 +627,9 @@ fun AppleMusicPlayer(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+                        // 手势统一由根节点的 TapObserver 处理（折叠态展开、点封面进歌词、
+                        // 歌词态点小封面回封面、长按看大图）。这里不再叠透明点击层：
+                        // 那层会跟着封面缩成 52dp 并继续消费点击，导致「回封面」刚切走又被切回歌词。
                     }
                 }
             },
@@ -740,6 +795,9 @@ fun AppleMusicPlayer(
                     }
                 }
 
+                // 回封面的入口统一放在标题行（Title 的 showCoverAction 胶囊），
+                // 不再额外画悬浮按钮：悬浮层容易被底部控制栏/标题栏压住，也容易和手势抢事件。
+
 
                 // Mode C: Header Info
                 if (mediaMetadata != null) {
@@ -796,6 +854,11 @@ fun AppleMusicPlayer(
                                 titleColor = playerForegroundColor,
                                 subTitleColor = playerSecondaryColor,
                                 iconColor = playerForegroundColor,
+                                showCoverAction = detailsVisible,
+                                onCoverAction = { overlayHandler.showLyrics() },
+                                onCoverActionBounds = { rect ->
+                                    if (coverActionBounds != rect) coverActionBounds = rect
+                                },
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }

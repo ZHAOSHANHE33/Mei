@@ -139,7 +139,8 @@ private fun TabletPlayerBody(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             slots.artwork(Modifier.size(56.dp))
-                            TabletPlayerTitle(state, actions, Modifier.weight(1f), compact = true)
+                            TabletPlayerTitle(state, actions, Modifier.weight(1f), compact = true,
+                                showCoverAction = true)
                         }
                         TabletPlayerDetailPane(state, slots, Modifier.weight(1f).fillMaxWidth())
                         if (state.panel == PlayerPanel.Lyrics && layout.showCompactControls) {
@@ -229,6 +230,7 @@ private fun TabletNowPlayingPane(
 @Composable
 private fun TabletPlayerTitle(
     state: TabletPlayerUiState, actions: TabletPlayerActions, modifier: Modifier, compact: Boolean = false,
+    showCoverAction: Boolean = false,
 ) {
     Title(
         title = state.title, subTitle = state.artist, isLiked = state.isLiked,
@@ -238,6 +240,8 @@ private fun TabletPlayerTitle(
         subTitleStyle = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium,
         needShadow = false, titleColor = state.foreground,
         subTitleColor = state.foreground.copy(alpha = state.foreground.alpha * .7f), iconColor = state.foreground,
+        showCoverAction = showCoverAction,
+        onCoverAction = actions.onShowNowPlaying,
     )
 }
 

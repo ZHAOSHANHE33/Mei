@@ -1,0 +1,194 @@
+name: Sync Upstream (Godwin9527/Mei)
+
+# 定时检查直接上游 Godwin9527/Mei，有新提交时：
+#   - 能干净合并 → 自动建分支（版本号自动 +1）+ 开 PR，等一键合并
+#   - 只有 app/build.gradle.kts 版本号冲突 → 自动解冲突（保留上游文件为底，版本号换成本仓并 +1）+ 开 PR
+#   - 其他文件冲突 → 不动任何分支，开 Issue 列出冲突文件
+# 也可在 Actions 页面手动 Run workflow 立即检查。
+
+on:
+  schedule:
+    # 每天 03:00 UTC（北京时间 11:00）检查一次
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UPSTREAM_REPO: Godwin9527/Mei
+      UPSTREAM_BRANCH: main
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # 没有这个变量时 gh 会去猜仓库，曾把 issue 建到上游（上游关了 issues 直接报错）
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+
+      - name: Check upstream for new commits
+        id: check
+        run: |
+          git fetch --no-tags "upstream" "${UPSTREAM_BRANCH}"
+          if git merge-base --is-ancestor "upstream/${UPSTREAM_BRANCH}" HEAD; then
+            echo "已经包含上游全部提交，无需同步。"
+            echo "has_update=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_update=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "upstream_sha=$(git rev-parse --short=8 "upstream/${UPSTREAM_BRANCH}")"
+            echo "date=$(date +%Y%m%d)"
+          } >> "$GITHUB_OUTPUT"
+          echo "上游新增提交："
+          git log --oneline "HEAD..upstream/${UPSTREAM_BRANCH}" | head -40
+
+      - name: Merge upstream into sync branch
+        id: merge
+        if: steps.check.outputs.has_update == 'true'
+        run: |
+          BRANCH="sync/upstream-${{ steps.check.outputs.date }}"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          git switch -C "${BRANCH}"
+          if git merge --no-edit "upstream/${UPSTREAM_BRANCH}"; then
+            echo "合并成功，无冲突。"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CONFLICTED="$(git diff --name-only --diff-filter=U | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
+          echo "冲突文件：${CONFLICTED}"
+
+          if [ "${CONFLICTED}" = "app/build.gradle.kts" ]; then
+            # 版本号是两条分支各自递增的产物，必定冲突且无语义可争。
+            # 必须取 --ours：本仓这个文件里还有 CI 固定签名（signingConfigs ciDebug）和瘦身配置，
+            # 取 --theirs 会整份换成上游版本，签名配置被抹掉 → 构建签名变化 → 用户必须卸载重装。
+            echo "仅版本号冲突，自动解冲突（取本仓文件）。"
+            git checkout --ours -- app/build.gradle.kts
+            if ! grep -q 'ciDebug' app/build.gradle.kts; then
+              echo "解冲突后找不到 ciDebug 签名配置，转为人工处理。"
+              git merge --abort || true
+              echo "conflict=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git add app/build.gradle.kts
+            if git commit --no-edit; then
+              echo "conflict=false" >> "$GITHUB_OUTPUT"
+              echo "resolved=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "自动解冲突提交失败，回退为需要人工处理。"
+          fi
+
+          git diff --name-only --diff-filter=U > conflict-files.txt || true
+          cat conflict-files.txt
+          git merge --abort || true
+          echo "conflict=true" >> "$GITHUB_OUTPUT"
+
+      - name: Bump version
+        id: bump
+        if: steps.merge.outputs.conflict == 'false'
+        run: |
+          FILE=app/build.gradle.kts
+          BASE_CODE=$(git show "origin/main:${FILE}" | sed -n 's/.*versionCode[[:space:]]*=[[:space:]]*\([0-9]\{1,\}\).*/\1/p' | head -1)
+          BASE_NAME=$(git show "origin/main:${FILE}" | sed -n 's/.*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+          if [ -z "${BASE_CODE}" ] || [ -z "${BASE_NAME}" ]; then
+            echo "读不到基准版本号，跳过递增。"
+            exit 0
+          fi
+          NEW_CODE=$((BASE_CODE + 1))
+          PATCH="${BASE_NAME##*.}"
+          if [ "${PATCH}" != "${BASE_NAME}" ] && [ -z "$(printf '%s' "${PATCH}" | tr -d '0-9')" ]; then
+            NEW_NAME="${BASE_NAME%.*}.$((PATCH + 1))"
+          else
+            NEW_NAME="${BASE_NAME}"
+          fi
+          sed -i "s/versionCode[[:space:]]*=[[:space:]]*[0-9]\{1,\}/versionCode = ${NEW_CODE}/" "${FILE}"
+          sed -i "s/versionName[[:space:]]*=[[:space:]]*\"[^\"]*\"/versionName = \"${NEW_NAME}\"/" "${FILE}"
+          grep -n "versionCode\|versionName" "${FILE}" | head -3
+          git add "${FILE}"
+          git commit -m "chore: 同步上游后递增版本 ${BASE_NAME} -> ${NEW_NAME} (code ${BASE_CODE} -> ${NEW_CODE})"
+          {
+            echo "name=${NEW_NAME}"
+            echo "code=${NEW_CODE}"
+          } >> "$GITHUB_OUTPUT"
+          echo "版本号 ${BASE_NAME} -> ${NEW_NAME}，versionCode ${BASE_CODE} -> ${NEW_CODE}"
+
+      - name: Open pull request
+        if: steps.merge.outputs.conflict == 'false'
+        run: |
+          BRANCH="${{ steps.merge.outputs.branch }}"
+          git push -u origin "${BRANCH}" --force
+          if [ "$(gh pr list -R "${GH_REPO}" --head "${BRANCH}" --state open --json number --jq 'length')" -gt 0 ]; then
+            echo "该分支已有未合并的 PR，跳过创建。"
+            exit 0
+          fi
+          RESOLVED="${{ steps.merge.outputs.resolved }}"
+          if [ "${RESOLVED}" = "true" ]; then
+            CONFLICT_NOTE='仅 `app/build.gradle.kts` 版本号冲突，已保留本仓文件（含 CI 固定签名配置），版本号自动递增；其余文件无冲突。'
+          else
+            CONFLICT_NOTE='无冲突。'
+          fi
+          gh pr create -R "${GH_REPO}" \
+            --base main \
+            --head "${BRANCH}" \
+            --title "同步上游 Godwin9527/Mei（${{ steps.check.outputs.upstream_sha }}）" \
+            --body "$(printf '%s\n' \
+              "自动同步 [Godwin9527/Mei](https://github.com/${UPSTREAM_REPO}) 的最新提交。" \
+              "" \
+              "**冲突处理：** ${CONFLICT_NOTE}" \
+              "" \
+              "**版本号：** 已递增为 \`${{ steps.bump.outputs.name }}\`（versionCode \`${{ steps.bump.outputs.code }}\`），合并后即可覆盖安装、App 内可检测到更新。" \
+              "" \
+              "**合并前请确认：**" \
+              "- [ ] 云盘播放、平板播客入口、平板音乐库排序仍生效（这三处与上游改动区域重叠，最容易被语义覆盖）" \
+              "- [ ] 合并推送会自动触发编译，编译通过后再发布 Release" \
+              "" \
+              "合并本 PR 即完成同步。" \
+            )"
+
+      - name: Open issue when merge conflicts
+        if: steps.merge.outputs.conflict == 'true'
+        run: |
+          TITLE="上游有更新但存在冲突（${{ steps.check.outputs.date }}）"
+          if [ "$(gh issue list -R "${GH_REPO}" --state open --search "${TITLE} in:title" --json number --jq 'length')" -gt 0 ]; then
+            echo "已有同类 issue，跳过创建。"
+            exit 0
+          fi
+          CONFLICTS=$(sed 's/^/- `/' conflict-files.txt | sed 's/$/`/')
+          gh issue create -R "${GH_REPO}" \
+            --title "${TITLE}" \
+            --body "$(printf '%s\n' \
+              "上游 [Godwin9527/Mei](https://github.com/${UPSTREAM_REPO}) 有新提交（\`${{ steps.check.outputs.upstream_sha }}\`），但带来的改动与本分支定制冲突（不只是版本号），已自动放弃本次合并，**仓库未做任何改动**。" \
+              "" \
+              "冲突文件：" \
+              "" \
+              "${CONFLICTS}" \
+              "" \
+              "处理方式：本地执行" \
+              "" \
+              '```bash' \
+              "git fetch upstream && git merge upstream/main" \
+              '```' \
+              "" \
+              "解决冲突后推送，下一次同步会自动递增版本号。" \
+            )"
