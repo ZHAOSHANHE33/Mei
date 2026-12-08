@@ -40,6 +40,8 @@ class PlaybackQueueManager(
     private val fmRecommendations: suspend () -> List<MediaItem>,
     scope: CoroutineScope,
     private val loopPlaybackEnabled: () -> Boolean = { true },
+    /** 点歌是否沿用当前播放模式；关闭时回到“每次点歌都按列表顺序”的旧行为。 */
+    private val keepPlayModeOnTrack: () -> Boolean = { true },
     private val onQueueChanged: () -> Unit = {},
 ) : Player.Listener {
     private val commandScope = CoroutineScope(
@@ -102,6 +104,8 @@ class PlaybackQueueManager(
         playWhenReady: Boolean = true,
     ) {
         commandScope.launch {
+            // 设置里关掉「点歌保持播放模式」时，退回旧行为：关随机 + 循环按设置重置。
+            val preserveMode = keepPlayModeOnTrack()
             cancelQueueLoad()
             val requestRevision = queueRequestRevision
             queueLoadJob = commandScope.launch loadQueue@ {
@@ -117,8 +121,13 @@ class PlaybackQueueManager(
                         player.clearMediaItems()
                     } else {
                         player.setMediaItems(items, status.mediaItemIndex.coerceIn(items.indices), status.position.toLong().coerceAtLeast(0))
-                        // 循环模式保持原样：单曲循环进来还是单曲循环，列表循环也仍是列表循环。
-                        player.shuffleModeEnabled = startInShuffleMode
+                        if (preserveMode) {
+                            // 循环模式保持原样：单曲循环进来还是单曲循环，列表循环也仍是列表循环。
+                            player.shuffleModeEnabled = startInShuffleMode
+                        } else {
+                            player.repeatMode = playbackRepeatMode(loopPlaybackEnabled())
+                            player.shuffleModeEnabled = false
+                        }
                         player.prepare()
                         player.playWhenReady = playWhenReady
                     }

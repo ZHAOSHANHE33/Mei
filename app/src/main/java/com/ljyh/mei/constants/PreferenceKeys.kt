@@ -94,6 +94,14 @@ val PhoneticLyricTextBoldKey = booleanPreferencesKey("phoneticLyricTextBold")
  */
 val LoopPlaybackKey = booleanPreferencesKey("loopPlayback")
 
+/**
+ * 点歌（歌单 / 播客 / 云盘）时是否沿用当前播放模式。
+ *
+ * 开启：原来随机就还是随机、原来单曲循环就还是单曲循环，队列换掉但模式不动。
+ * 关闭：恢复旧行为——每次点歌都切回按列表顺序，单曲循环也会被打回列表循环。
+ */
+val KeepPlayModeOnTrackKey = booleanPreferencesKey("keepPlayModeOnTrack")
+
 // 字号（单位 sp，0 表示沿用主题默认值）。
 val PlayerTitleFontSizeKey = intPreferencesKey("appearance.playerTitleFontSize")
 val PodcastTextSizeKey = intPreferencesKey("appearance.podcastTextSize")

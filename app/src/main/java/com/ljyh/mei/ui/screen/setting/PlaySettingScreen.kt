@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ljyh.mei.constants.KeepPlayerScreenOnKey
+import com.ljyh.mei.constants.KeepPlayModeOnTrackKey
 import com.ljyh.mei.constants.MusicQuality
 import com.ljyh.mei.constants.MusicQualityKey
 import com.ljyh.mei.constants.NoAudioSourceKey
@@ -92,6 +94,10 @@ fun PlaySettingScreen(
         NoAudioSourceKey,
         defaultValue = false
     )
+    val (keepPlayModeOnTrack, onKeepPlayModeOnTrackChange) = rememberPreference(
+        KeepPlayModeOnTrackKey,
+        defaultValue = true,
+    )
     val (transitionEnabled, onTransitionEnabledChange) = rememberPreference(
         SmartTransitionEnabledKey, defaultValue = false,
     )
@@ -140,6 +146,13 @@ fun PlaySettingScreen(
                 )
             }
             PreferenceSection("播放行为") {
+                SwitchPreference(
+                    title = { Text("点歌时保持播放模式") },
+                    description = "开启后，原来随机仍是随机、单曲循环仍是单曲循环；关闭则每次点歌都从该曲按列表顺序播",
+                    icon = { Icon(Icons.Rounded.Repeat, null) },
+                    checked = keepPlayModeOnTrack,
+                    onCheckedChange = onKeepPlayModeOnTrackChange,
+                )
                 SwitchPreference(
                     title = { Text("歌曲过渡") },
                     description = if (usbExclusive) "USB 独占播放时不可用" else "仅在节奏匹配时衔接；同专辑与不匹配的歌曲自然结束",

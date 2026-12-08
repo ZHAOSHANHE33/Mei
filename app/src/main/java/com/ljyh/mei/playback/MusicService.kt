@@ -215,6 +215,10 @@ class MusicService : MediaLibraryService(),
     var loopPlaybackEnabled: Boolean = true
         private set
 
+    /** 点歌是否沿用当前播放模式，跟随设置页开关。 */
+    var keepPlayModeOnTrack: Boolean = true
+        private set
+
     @Inject
     lateinit var weApiService: WeApiService
     @Inject
@@ -236,6 +240,7 @@ class MusicService : MediaLibraryService(),
         playbackLogController = PlaybackLogController(playbackLogs, mediaUriProvider)
         val usbInitialSettings = runBlocking { dataStore.data.first() }
         loopPlaybackEnabled = usbInitialSettings.loopPlaybackEnabled()
+        keepPlayModeOnTrack = usbInitialSettings[com.ljyh.mei.constants.KeepPlayModeOnTrackKey] ?: true
         usbExclusiveEnabled = usbInitialSettings[UsbExclusivePlaybackKey] ?: false
         usbPreferences = usbInitialSettings.usbPlaybackPreferences()
         usbManager = getSystemService(UsbManager::class.java)
@@ -482,6 +487,7 @@ class MusicService : MediaLibraryService(),
             },
             scope = scope,
             loopPlaybackEnabled = { loopPlaybackEnabled },
+            keepPlayModeOnTrack = { keepPlayModeOnTrack },
             onQueueChanged = {
                 mediaUriProvider.retainMusicFreeQueue(player.mediaItems.map(MediaItem::mediaId))
                 scheduleQueueSave()
@@ -495,6 +501,10 @@ class MusicService : MediaLibraryService(),
                 loopPlaybackEnabled = enabled
                 player.applyLoopPlayback(enabled, queueManager.isFmMode)
             }
+        }
+        scope.launch {
+            dataStore.data.map { it[com.ljyh.mei.constants.KeepPlayModeOnTrackKey] ?: true }
+                .distinctUntilChanged().collect { keep -> keepPlayModeOnTrack = keep }
         }
         scope.launch {
             while (isActive) {
