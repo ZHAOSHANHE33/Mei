@@ -850,10 +850,10 @@ private fun LazyListScope.mobilePodcastSection(
                     val target = connection
                     if (target == null) return@launch
                     if (queue != null) {
-                        target.playQueue(queue, startInShuffleMode = false)
+                        target.playQueue(queue)
                     } else {
                         // 节目表拉不到时只播这一集：至少能从这一集恢复，而不是整块失效。
-                        target.playQueue(episode.asSingleQueue(0L), startInShuffleMode = false)
+                        target.playQueue(episode.asSingleQueue(0L))
                         Toast.makeText(context, "节目表加载失败，先播放这一集", Toast.LENGTH_SHORT).show()
                     }
                 }

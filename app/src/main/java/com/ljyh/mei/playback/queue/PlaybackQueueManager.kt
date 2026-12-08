@@ -92,7 +92,15 @@ class PlaybackQueueManager(
         queueLoadJob?.cancel()
     }
 
-    fun playQueue(queue: Queue, startInShuffleMode: Boolean = false, playWhenReady: Boolean = true) {
+    /**
+     * 换队列时默认沿用当前的随机状态：点歌只是换了一份列表，不该顺手把用户的播放模式改掉。
+     * 只有「随机播放全部」这类显式按钮才传 true。
+     */
+    fun playQueue(
+        queue: Queue,
+        startInShuffleMode: Boolean = player.shuffleModeEnabled,
+        playWhenReady: Boolean = true,
+    ) {
         commandScope.launch {
             cancelQueueLoad()
             val requestRevision = queueRequestRevision
@@ -109,7 +117,7 @@ class PlaybackQueueManager(
                         player.clearMediaItems()
                     } else {
                         player.setMediaItems(items, status.mediaItemIndex.coerceIn(items.indices), status.position.toLong().coerceAtLeast(0))
-                        player.repeatMode = playbackRepeatMode(loopPlaybackEnabled())
+                        // 循环模式保持原样：单曲循环进来还是单曲循环，列表循环也仍是列表循环。
                         player.shuffleModeEnabled = startInShuffleMode
                         player.prepare()
                         player.playWhenReady = playWhenReady

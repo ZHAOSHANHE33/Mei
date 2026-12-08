@@ -214,7 +214,6 @@ fun AudioMatchScreen(
                                     startIndex = index,
                                     position = song.startTimeMs.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
                                 ),
-                                startInShuffleMode = false,
                             )
                         }
                     }

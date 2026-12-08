@@ -90,7 +90,7 @@ class PlayerConnection(
         // from another source or have a different shuffle order.
         val selectedQueue = buildQueue()?.startingAt(trackId)
         if (selectedQueue != null) {
-            playQueue(selectedQueue, startInShuffleMode = false)
+            playQueue(selectedQueue, startInShuffleMode = player.shuffleModeEnabled)
             return
         }
         // A partial or loading list can still play the exact tapped song. It must not fall back
@@ -101,7 +101,7 @@ class PlayerConnection(
                 items = listOf(trackId to createPlaceholder(trackId)),
                 source = fallbackSource ?: QueueSource(QueueSource.Type.OTHER, title = "单曲播放"),
             ),
-            startInShuffleMode = false,
+            startInShuffleMode = player.shuffleModeEnabled,
         )
     }
 

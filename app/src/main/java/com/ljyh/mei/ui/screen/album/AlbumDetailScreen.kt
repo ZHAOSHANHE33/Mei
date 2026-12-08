@@ -316,7 +316,7 @@ internal fun AlbumDetailScreen(
                         Screen.Artist.navigate(navController) { addPath(artistId.toString()) }
                     },
                     onPlayAll = {
-                        buildListQueue(0)?.let { playerConnection?.playQueue(it, startInShuffleMode = false) }
+                        buildListQueue(0)?.let { playerConnection?.playQueue(it) }
                     },
                     onShuffle = {
                         val count = result.data.songs.size
