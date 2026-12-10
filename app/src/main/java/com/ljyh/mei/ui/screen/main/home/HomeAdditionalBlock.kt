@@ -23,6 +23,7 @@ import com.ljyh.mei.ui.component.card.PlaylistCard
 import com.ljyh.mei.ui.component.card.VinylAlbumCard
 import com.ljyh.mei.ui.component.artwork.VinylAlbumArtworkRatio
 import com.ljyh.mei.ui.component.layout.meiPageHorizontalPadding
+import com.ljyh.mei.ui.local.LocalPlayerConnection
 import com.ljyh.mei.ui.screen.Screen
 import kotlinx.serialization.json.*
 import kotlinx.coroutines.launch
@@ -92,6 +93,9 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
     val browseOnly = block.positionCode == "PAGE_RECOMMEND_SHORTCUT"
     val playlistTypes = setOf("list", "playlist", "play_list")
     val podcastTypes = setOf("radio", "djradio", "podcast", "podcast_radio", "anchor")
+    // 每日推荐这类「功能卡」没有可打开的详情页，直接进对应页面。
+    val dailyTypes = setOf("dailysongs", "dailyrecommend", "daily_recommend", "everyday", "daily")
+    val playerConnection = LocalPlayerConnection.current
     LazyRow(contentPadding = meiPageHorizontalPadding(), horizontalArrangement = Arrangement.spacedBy(homeCardSpacing())) {
         items(cards) { card ->
             // 服务端有的卡片给字符串类型（playlist/radio/…），有的给数字码（1000/1009/…），统一归一化。
@@ -104,6 +108,22 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
                 else -> rawType.lowercase()
             }
             val id = card.text("resourceId").ifBlank { card.text("targetId") }
+            // 类型认不出来时不能硬猜：先探电台 / 单集节目，确认是歌单才进歌单页。
+            fun openByProbe(cardId: String, onFail: (() -> Unit)?) {
+                albumJob?.cancel()
+                albumJob = scope.launch {
+                    when (val target = viewModel.resolveCardTarget(cardId)) {
+                        is HomeCardTarget.Radio ->
+                            Screen.PodcastDetail.navigate(nav) { addPath(target.radioId.toString()) }
+                        is HomeCardTarget.Playlist ->
+                            Screen.PlayList.navigate(nav) { addPath(target.id) }
+                        HomeCardTarget.Unavailable -> if (onFail != null) onFail() else android.widget.Toast.makeText(
+                            context, "这条内容暂时打不开，下拉刷新后再试",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
             val onCardClick: () -> Unit = {
                     albumJob?.cancel()
                     if (block.positionCode == "PAGE_RECOMMEND_ARTIST_TREND") {
@@ -115,26 +135,25 @@ internal fun HomeAdditionalBlock(block: HomePageResourceShow.Data.Block, nav: Na
                             }
                         }
                     } else when (type) {
+                        // 功能卡：每日推荐 / 心动模式（后者的入口就在每日推荐页里）
+                        in dailyTypes, "star", "intelligence" -> Screen.EveryDay.navigate(nav)
+                        "fm" -> playerConnection?.fmStart(id.ifBlank { null })
                         "album", "digital_album" -> Screen.Album.navigate(nav) { addPath(id) }
                         in playlistTypes -> Screen.PlayList.navigate(nav) { addPath(id) }
                         "artist" -> Screen.Artist.navigate(nav) { addPath(id) }
                         in podcastTypes -> if (id.isNotBlank()) Screen.PodcastDetail.navigate(nav) { addPath(id) }
                         "song" -> open("https://music.163.com/#/song?id=$id")
-                        "djprogram" -> open("https://music.163.com/#/program?id=$id")
-                        else -> if (id.isNotBlank()) {
-                            // 类型认不出来时不能硬当歌单：可能是电台或单集节目，先探明再跳。
-                            albumJob = scope.launch {
-                                when (val target = viewModel.resolveCardTarget(id)) {
-                                    is HomeCardTarget.Radio ->
-                                        Screen.PodcastDetail.navigate(nav) { addPath(target.radioId.toString()) }
-                                    is HomeCardTarget.Playlist ->
-                                        Screen.PlayList.navigate(nav) { addPath(target.id) }
-                                    HomeCardTarget.Unavailable -> android.widget.Toast.makeText(
-                                        context, "这条内容暂时打不开，下拉刷新后再试",
-                                        android.widget.Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            }
+                        // 单集节目：反查所属电台再进播客页，实在不行才开网页
+                        "program", "djprogram" -> openByProbe(id, onFail = {
+                            open("https://music.163.com/#/program?id=$id")
+                        })
+                        "mv" -> open("https://music.163.com/#/mv?id=$id")
+                        "video" -> open("https://music.163.com/#/video?id=$id")
+                        // 类型与 id 都认不出时，至少按标题救一下「每日推荐」这类功能卡
+                        else -> when {
+                            card.text("title").contains("每日推荐") -> Screen.EveryDay.navigate(nav)
+                            id.isNotBlank() -> openByProbe(id, onFail = null)
+                            else -> Unit
                         }
                     }
             }
