@@ -2,9 +2,12 @@ package com.ljyh.mei.ui.app
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -12,8 +15,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.ljyh.mei.constants.CoverTransitionEnabledKey
+import com.ljyh.mei.ui.motion.LocalMeiCoverTransitionEnabled
+import com.ljyh.mei.ui.motion.LocalMeiSharedTransitionScope
 import com.ljyh.mei.ui.motion.PageNavigationMotion
+import com.ljyh.mei.ui.motion.rememberReducedMotion
 import com.ljyh.mei.ui.screen.navigationBuilder
+import com.ljyh.mei.utils.preferences.rememberPreference
 
 /** Inputs change with the chrome; the movable host retains its own page composition. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,30 +50,46 @@ internal fun MeiAppPages(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MeiAppPageHost(spec: MeiAppPagesSpec) = with(spec) {
+    val coverTransitionEnabled by rememberPreference(CoverTransitionEnabledKey, true)
+    val sharedCoverEnabled = coverTransitionEnabled && !rememberReducedMotion()
     pages.PageHost(navController, modifier) { hostModifier ->
-        NavHost(
-            modifier = hostModifier,
-            navController = navController,
-            startDestination = startDestination,
-            enterTransition = {
-                if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) EnterTransition.None
-                else pageMotion.enter(this)
-            },
-            exitTransition = {
-                if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) ExitTransition.None
-                else pageMotion.exit(this)
-            },
-            popEnterTransition = {
-                if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) EnterTransition.None
-                else pageMotion.enter(this, isPop = true)
-            },
-            popExitTransition = {
-                if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) ExitTransition.None
-                else pageMotion.exit(this, isPop = true)
-            },
-            builder = { navigationBuilder(navController, scrollBehavior, pages) },
-        )
+        // 始终保留共享元素宿主，开关只切换行为，避免切换设置时重建整个 NavHost。
+        SharedTransitionLayout(modifier = hostModifier) {
+            CompositionLocalProvider(
+                LocalMeiSharedTransitionScope provides this,
+                LocalMeiCoverTransitionEnabled provides sharedCoverEnabled,
+            ) {
+                MeiNavHost(spec = spec, modifier = Modifier.fillMaxSize())
+            }
+        }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MeiNavHost(spec: MeiAppPagesSpec, modifier: Modifier) = with(spec) {
+    NavHost(
+        modifier = modifier,
+        navController = navController,
+        startDestination = startDestination,
+        enterTransition = {
+            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) EnterTransition.None
+            else pageMotion.enter(this)
+        },
+        exitTransition = {
+            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) ExitTransition.None
+            else pageMotion.exit(this)
+        },
+        popEnterTransition = {
+            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) EnterTransition.None
+            else pageMotion.enter(this, isPop = true)
+        },
+        popExitTransition = {
+            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) ExitTransition.None
+            else pageMotion.exit(this, isPop = true)
+        },
+        builder = { navigationBuilder(navController, scrollBehavior, pages) },
+    )
 }
 
 /** A single owner for page composition when its chrome container moves across window layouts. */

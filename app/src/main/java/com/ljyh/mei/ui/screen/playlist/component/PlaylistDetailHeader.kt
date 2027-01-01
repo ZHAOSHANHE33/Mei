@@ -54,11 +54,14 @@ fun PlaylistDetailHeader(
     loadingHeaderStyle: PlaylistHeaderStyle? = null,
     titleModifier: Modifier = Modifier,
     maxArtworkHeight: Dp? = null,
+    sharedCoverKey: String? = null,
 ) {
-    if (isLoading && loadingHeaderStyle == null) {
+    if (isLoading && loadingHeaderStyle == null && playlist.cover.isBlank()) {
         UnknownPlaylistHeaderSkeleton()
         return
     }
+    // 加载中但列表卡片已带回封面提示时，先用标准头布局把真实封面画出来，
+    // 封面连贯过渡的共享元素才能从列表一路飞到详情。
     val style = if (isLoading) loadingHeaderStyle ?: playlist.headerStyle else playlist.headerStyle
     if (style == PlaylistHeaderStyle.Standard || style == PlaylistHeaderStyle.Radar) {
         PlaylistHeader(
@@ -75,6 +78,7 @@ fun PlaylistDetailHeader(
             description = playlist.description,
             updateTime = playlist.updateTime,
             titleModifier = titleModifier,
+            sharedCoverKey = sharedCoverKey,
             onPlayAll = onPlayAll,
             onSubscribed = { onHeaderAction() },
             onDownload = onDownload,

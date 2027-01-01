@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.ljyh.mei.constants.PlaylistCardSize
 import com.ljyh.mei.ui.component.shimmer.skeleton
+import com.ljyh.mei.ui.motion.meiSharedCover
 
 /** Shared card text and interaction. A specialized artwork slot may own its image geometry. */
 @Composable
@@ -53,25 +54,30 @@ fun ArtworkCard(
     },
     coverContent: @Composable BoxScope.() -> Unit = {},
     artworkContent: (@Composable () -> Unit)? = null,
+    sharedCoverKey: String? = null,
     onClick: () -> Unit,
 ) {
     Column(modifier.clickable(enabled = enabled && !isLoading, onClick = onClick)) {
-        if (artworkContent != null) artworkContent() else Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(cornerRadius))
-                .skeleton(isLoading, RoundedCornerShape(cornerRadius))
-        ) {
-            if (!isLoading) {
-                if (coverUrl.isNullOrBlank()) placeholder()
-                else AsyncImage(
-                    model = coverUrl,
-                    modifier = Modifier.matchParentSize(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                )
-                coverContent()
+        if (artworkContent != null) artworkContent() else {
+            val coverShape = RoundedCornerShape(cornerRadius)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .meiSharedCover(sharedCoverKey, coverShape)
+                    .clip(coverShape)
+                    .skeleton(isLoading, coverShape)
+            ) {
+                if (!isLoading) {
+                    if (coverUrl.isNullOrBlank()) placeholder()
+                    else AsyncImage(
+                        model = coverUrl,
+                        modifier = Modifier.matchParentSize(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                    )
+                    coverContent()
+                }
             }
         }
         Spacer(Modifier.height(textSpacing))

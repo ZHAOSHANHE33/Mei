@@ -28,7 +28,9 @@ import com.ljyh.mei.ui.component.artwork.VinylAlbumArtworkRatio
 import com.ljyh.mei.ui.component.layout.LocalPhoneLandscape
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.component.shimmer.SkeletonShimmerHost
+import com.ljyh.mei.ui.motion.playlistCoverSharedKey
 import com.ljyh.mei.ui.screen.main.library.*
+import com.ljyh.mei.ui.screen.playlist.component.RecordPlaylistCoverHint
 import com.ljyh.mei.ui.screen.profile.PersonalCenterEntry
 import com.ljyh.mei.ui.component.artwork.MeiArtworkActions
 import com.ljyh.mei.ui.component.artwork.MeiArtworkPlayButton
@@ -133,7 +135,9 @@ internal fun AdaptiveLibraryContent(state: LibraryPageState, actions: LibraryPag
                                 }
                                 items(created.take(12).chunked(columns), key = { "created_${it.first().id}" }) { row ->
                                     TabletArtworkRow(row, columns) { playlist, modifier ->
+                                        RecordPlaylistCoverHint(playlist.id, playlist.title, playlist.cover)
                                         ArtworkCard(playlist.title, playlist.cover, modifier, subtitle = "${playlist.count} 首",
+                                            sharedCoverKey = playlistCoverSharedKey(playlist.id),
                                             onClick = { actions.onOpenPlaylist(playlist.id) })
                                     }
                                 }
@@ -143,7 +147,9 @@ internal fun AdaptiveLibraryContent(state: LibraryPageState, actions: LibraryPag
                                 if (collected.isEmpty()) item { LibraryEmpty(if (content.playlistsLoading) "正在同步收藏歌单" else "还没有收藏歌单") }
                                 items(collected.take(8).chunked(columns), key = { "collected_${it.first().id}" }) { row ->
                                     TabletArtworkRow(row, columns) { playlist, modifier ->
+                                        RecordPlaylistCoverHint(playlist.id, playlist.title, playlist.cover)
                                         ArtworkCard(playlist.title, playlist.cover, modifier, subtitle = playlist.authorName,
+                                            sharedCoverKey = playlistCoverSharedKey(playlist.id),
                                             onClick = { actions.onOpenPlaylist(playlist.id) })
                                     }
                                 }

@@ -83,14 +83,18 @@ jobs:
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
         run: |
-          mkdir -p build-artifacts/arm64
+          mkdir -p build-artifacts/arm64 build-artifacts/x86_64
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           count=0
           for apk in app/build/outputs/apk/debug/*.apk; do
             [ -f "$apk" ] || continue
             "$apksigner" verify "$apk"
             name=$(basename "$apk")
-            cp "$apk" "build-artifacts/arm64/${ARTIFACT_NAME}_${name}"
+            case "$name" in
+              *arm64*) cp "$apk" "build-artifacts/arm64/${ARTIFACT_NAME}_${name}" ;;
+              *x86_64*) cp "$apk" "build-artifacts/x86_64/${ARTIFACT_NAME}_${name}" ;;
+              *) cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}" ;;
+            esac
             echo "Prepared ${name}"
             count=$((count+1))
           done
@@ -104,3 +108,104 @@ jobs:
           path: build-artifacts/arm64/*
           if-no-files-found: error
           retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('build-artifacts/x86_64/*.apk') != ''
+        with:
+          name: ${{ steps.metadata.outputs.name }}_x86_64
+          path: build-artifacts/x86_64/*
+          if-no-files-found: error
+          retention-days: 14
+
+  # 构建成功后按 build.gradle.kts 里的 versionName 自动发版：
+  # 同名 Release 已存在则跳过（同一版本的修复提交不会重复发），
+  # 更新日志自动取上一个 tag 至今的提交记录写进 Release body。
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          code=$(grep -m1 -E '^[[:space:]]*versionCode[[:space:]]*=' app/build.gradle.kts | sed -E 's/[^0-9]//g')
+          test -n "$version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "发布标签：v$version（versionCode $code）"
+
+      - name: Skip when release exists
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，跳过自动发版"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download built arm64 APK
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*_arm64'
+          path: dist
+          merge-multiple: true
+
+      - name: Build changelog
+        if: steps.check.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          git fetch --tags --force --quiet || true
+          prev=$(git tag --list 'v[0-9]*' --sort=-creatordate | grep -vx "$TAG" | head -n 1 || true)
+          if [ -n "$prev" ]; then
+            echo "changelog 范围：$prev..HEAD"
+            commits=$(git log --pretty=format:'- %s%n%b' --no-merges "$prev..HEAD")
+          else
+            commits=$(git log --pretty=format:'- %s%n%b' --no-merges -n 20 HEAD)
+          fi
+          if [ -z "$commits" ]; then commits="- 常规更新"; fi
+          {
+            echo "## 更新内容"
+            echo
+            printf '%s\n' "$commits"
+            echo
+            echo "## 安装信息"
+            echo
+            echo "- 版本：\`$TAG\`（versionCode $CODE）"
+            echo "- 架构：arm64-v8a"
+            echo "- 可直接覆盖安装，沿用固定签名"
+          } > release-notes.md
+          echo '----- release notes -----'
+          cat release-notes.md
+
+      - name: Create release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          apk=$(find dist -type f -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" "NetMusic-${TAG}-arm64-v8a.apk"
+          gh release create "$TAG" "NetMusic-${TAG}-arm64-v8a.apk" \
+            --target "$GITHUB_SHA" \
+            --title "NetMusic ${TAG}" \
+            --notes-file release-notes.md \
+            --latest

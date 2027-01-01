@@ -59,9 +59,11 @@ import com.ljyh.mei.ui.component.utils.rememberDeviceInfo
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.local.LocalPlayerConnection
+import com.ljyh.mei.ui.motion.playlistCoverSharedKey
 import com.ljyh.mei.ui.model.Album
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.ui.screen.main.library.*
+import com.ljyh.mei.ui.screen.playlist.component.RecordPlaylistCoverHint
 import com.ljyh.mei.ui.screen.podcast.PodcastPlaybackViewModel
 import com.ljyh.mei.utils.preferences.rememberPreference
 import dev.chrisbanes.haze.hazeSource
@@ -315,11 +317,13 @@ fun LibraryBrowseLayout(
                                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                                             ) {
                                                 row.forEach { playlist ->
+                                                    RecordPlaylistCoverHint(playlist.id, playlist.title, playlist.cover)
                                                     ArtworkCard(
                                                         playlist.title,
                                                         playlist.cover,
                                                         Modifier.weight(1f),
                                                         subtitle = "${playlist.count} 首",
+                                                        sharedCoverKey = playlistCoverSharedKey(playlist.id),
                                                         onClick = { onOpenPlaylist(playlist.id) })
                                                 }
                                                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -348,12 +352,14 @@ fun LibraryBrowseLayout(
                                                 items(
                                                     tabletCollectedShown,
                                                     key = { it.id }) { playlist ->
+                                                    RecordPlaylistCoverHint(playlist.id, playlist.title, playlist.cover)
                                                     ArtworkCard(
                                                         playlist.title,
                                                         playlist.cover,
                                                         Modifier.width(if (tablet) 144.dp else 128.dp),
                                                         subtitle = playlist.authorName,
                                                         reserveSubtitleSpace = true,
+                                                        sharedCoverKey = playlistCoverSharedKey(playlist.id),
                                                         onClick = { onOpenPlaylist(playlist.id) })
                                                 }
                                             }

@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import com.ljyh.mei.ui.component.layout.LocalPageHorizontalSafePadding
 import com.ljyh.mei.ui.component.layout.LocalPageStartInset
 import com.ljyh.mei.ui.component.layout.LocalPhoneLandscape
+import com.ljyh.mei.ui.motion.LocalMeiDestinationVisibilityScope
 
 /** An opaque moving page; all navigation motion is inherited from the main NavHost. */
 fun NavGraphBuilder.pageDestination(
@@ -34,7 +35,11 @@ fun NavGraphBuilder.pageDestination(
     content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable(route = route, arguments = arguments) { entry ->
-        MeiDestinationSurface(drawsBehindSideBar, drawsToHorizontalEdgesInLandscape) { content(entry) }
+        // composable 内容 lambda 的 receiver 就是该目的地专属的 AnimatedContentScope，
+        // 共享元素拿它判断进出场，确保覆盖过渡只跟当前这页绑定。
+        CompositionLocalProvider(LocalMeiDestinationVisibilityScope provides this) {
+            MeiDestinationSurface(drawsBehindSideBar, drawsToHorizontalEdgesInLandscape) { content(entry) }
+        }
     }
 }
 

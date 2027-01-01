@@ -194,6 +194,7 @@ val PlaylistTrackTableHeaderKey = booleanPreferencesKey("playlistTrackTableHeade
 val TabletAnimationStyleKey = stringPreferencesKey("tabletAnimationStyle")
 val PageTransitionStyleKey = stringPreferencesKey("pageTransitionStyle")
 val PageTransitionSpeedKey = stringPreferencesKey("pageTransitionSpeed")
+val CoverTransitionEnabledKey = booleanPreferencesKey("coverTransition.enabled")
 
 val DownloadPathKey = stringPreferencesKey("downloadPath")
 val DownloadQualityKey = stringPreferencesKey("downloadQuality")

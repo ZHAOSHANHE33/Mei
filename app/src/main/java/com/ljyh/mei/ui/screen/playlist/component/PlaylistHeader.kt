@@ -53,6 +53,7 @@ import com.ljyh.mei.ui.component.shimmer.skeleton
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.model.PlaylistHeaderStyle
+import com.ljyh.mei.ui.motion.meiSharedCover
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -82,6 +83,7 @@ fun PlaylistHeader(
     description: String? = null,
     updateTime: Long = 0,
     titleModifier: Modifier = Modifier,
+    sharedCoverKey: String? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = meiPageGutter(), vertical = 24.dp),
@@ -95,6 +97,7 @@ fun PlaylistHeader(
                 headerStyle = headerStyle,
                 isLoading = isLoading,
                 modifier = Modifier.size(artworkSize).align(Alignment.Center).shadow(8.dp, MaterialTheme.shapes.large),
+                sharedCoverKey = sharedCoverKey,
             )
         }
 
@@ -169,11 +172,13 @@ internal fun PlaylistCoverArtwork(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.large,
+    sharedCoverKey: String? = null,
 ) {
     val coverStyle by rememberEnumPreference(PlaylistCoverStyleKey, defaultValue = PlaylistCoverStyle.Cover)
     var showCoverPreview by remember(cover) { mutableStateOf(false) }
     Box(
         modifier = modifier
+            .meiSharedCover(sharedCoverKey, shape)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .combinedClickable(
@@ -183,9 +188,10 @@ internal fun PlaylistCoverArtwork(
                 onClick = { showCoverPreview = true },
                 onLongClick = { showCoverPreview = true },
             )
-            .skeleton(isLoading, shape),
+            .skeleton(isLoading && cover.isBlank(), shape),
     ) {
-        if (!isLoading) when (
+        // 列表卡片跳转过来时缓存里已有封面，加载中先画它，共享元素才不会飞一个灰底骨架。
+        if (!isLoading || cover.isNotBlank()) when (
             if (headerStyle == PlaylistHeaderStyle.Radar) PlaylistCoverStyle.Combination else coverStyle
         ) {
             PlaylistCoverStyle.Cover -> AsyncImage(

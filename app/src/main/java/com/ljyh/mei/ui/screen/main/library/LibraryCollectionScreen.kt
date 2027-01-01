@@ -28,7 +28,9 @@ import com.ljyh.mei.ui.component.collection.MeiCollectionPage
 import com.ljyh.mei.ui.component.glass.MeiGlassIconButton
 import com.ljyh.mei.ui.component.utils.rememberDeviceInfo
 import com.ljyh.mei.ui.local.LocalNavController
+import com.ljyh.mei.ui.motion.playlistCoverSharedKey
 import com.ljyh.mei.ui.screen.Screen
+import com.ljyh.mei.ui.screen.playlist.component.RecordPlaylistCoverHint
 
 @Composable
 fun LibraryCollectionScreen(collection: LibraryCollection, viewModel: LibraryViewModel) {
@@ -110,11 +112,13 @@ fun LibraryCollectionScreen(collection: LibraryCollection, viewModel: LibraryVie
             }
         } else {
             val playlist = playlists[index]
+            RecordPlaylistCoverHint(playlist.id, playlist.title, playlist.cover)
             ArtworkCard(
                 playlist.title,
                 playlist.cover,
                 Modifier.fillMaxWidth(),
-                subtitle = "${playlist.count} 首"
+                subtitle = "${playlist.count} 首",
+                sharedCoverKey = playlistCoverSharedKey(playlist.id),
             ) {
                 Screen.PlayList.navigate(nav) { addPath(playlist.id) }
             }

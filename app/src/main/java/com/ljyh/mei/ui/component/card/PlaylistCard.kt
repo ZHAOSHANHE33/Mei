@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ljyh.mei.constants.PlaylistCardSize
+import com.ljyh.mei.ui.motion.playlistCoverSharedKey
+import com.ljyh.mei.ui.screen.playlist.component.RecordPlaylistCoverHint
 
 @Composable
 fun PlaylistCard(
@@ -38,10 +40,12 @@ fun PlaylistCard(
     onClick: () -> Unit,
     onPlayClick: () -> Unit
 ) {
+    RecordPlaylistCoverHint(id, title, coverImg)
     val textShadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(2f, 2f), blurRadius = 4f)
     ArtworkCard(
         title = title, coverUrl = coverImg, modifier = modifier,
         isLoading = isLoading, onClick = onClick, maxTitleLine = 2, subtitle = caption,
+        sharedCoverKey = playlistCoverSharedKey(id),
         coverContent = {
             if (!isLoading && !coverLabelUrl.isNullOrBlank()) {
                 coil3.compose.AsyncImage(

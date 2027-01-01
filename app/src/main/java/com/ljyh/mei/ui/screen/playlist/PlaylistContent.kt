@@ -55,6 +55,7 @@ import com.ljyh.mei.ui.component.coui.MeiMenuAction
 import com.ljyh.mei.ui.component.player.overlay.OverlayState
 import com.ljyh.mei.ui.component.shimmer.SkeletonShimmerHost
 import com.ljyh.mei.ui.model.PlaylistHeaderStyle
+import com.ljyh.mei.ui.motion.playlistCoverSharedKey
 import com.ljyh.mei.ui.screen.playlist.component.PlaylistActionMenu
 import com.ljyh.mei.ui.screen.playlist.component.PlaylistBackground
 import com.ljyh.mei.ui.screen.playlist.component.PlaylistCoverArtwork
@@ -77,6 +78,7 @@ internal fun PlaylistContent(
     customHeader: (@Composable (titleModifier: Modifier) -> Unit)? = null,
 ) {
     val uiData = state.uiData
+    val coverSharedKey = playlistCoverSharedKey(state.playlistId)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = LocalPageStartInset.current > 0.dp
         val bodyInsets = meiPageHorizontalPadding(gutter = 0.dp)
@@ -189,6 +191,7 @@ internal fun PlaylistContent(
                                         isLoading = state.isLoading,
                                         modifier = modifier,
                                         shape = RoundedCornerShape(12.dp),
+                                        sharedCoverKey = coverSharedKey,
                                     )
                                 },
                                 more = { PlaylistMoreButton(state, actions, overArtwork = true) },
@@ -207,6 +210,7 @@ internal fun PlaylistContent(
                             compact = splitPane,
                             maxArtworkHeight = maxArtworkHeight,
                             titleModifier = titleModifier,
+                            sharedCoverKey = coverSharedKey,
                         )
                     },
                 )

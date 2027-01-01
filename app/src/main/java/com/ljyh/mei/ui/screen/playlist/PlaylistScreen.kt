@@ -40,6 +40,7 @@ import com.ljyh.mei.ui.local.LocalPlayerConnection
 import com.ljyh.mei.ui.model.UiPlaylist
 import com.ljyh.mei.ui.model.headerStyle
 import com.ljyh.mei.ui.screen.Screen
+import com.ljyh.mei.ui.screen.playlist.component.playlistCoverHintCache
 import com.ljyh.mei.ui.screen.playlist.component.playlistHeaderStyleCache
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
@@ -155,7 +156,8 @@ fun PlaylistScreen(
     }
 
     // 5. 构建 UI 模型 (移除副作用和内部状态修改)
-    val uiData = remember(playlistDetail, userId, removedTrackIds) {
+    val coverHint = playlistCoverHintCache.get(id)
+    val uiData = remember(playlistDetail, userId, removedTrackIds, coverHint) {
         if (playlistDetail is Resource.Success) {
             val data = (playlistDetail as Resource.Success).data
             val visibleTrackCount = (data.count - removedTrackIds.size).coerceAtLeast(0)
@@ -177,8 +179,12 @@ fun PlaylistScreen(
                 updateTime = data.updateTime,
             )
         } else {
+            // 详情还在加载时先用列表卡片登记的标题/封面占位，共享元素封面过渡才有真实封面可飞。
             UiPlaylist(
-                id = 0L, title = "", cover = "", coverList = emptyList(), creatorName = "", tracks = emptyList(),
+                id = id, title = coverHint?.title.orEmpty(),
+                cover = coverHint?.cover.orEmpty(),
+                coverList = listOfNotNull(coverHint?.cover?.takeIf(String::isNotBlank)),
+                creatorName = "", tracks = emptyList(),
                 count = 0, subscriberCount = 0, isCreator = false, description = "",
                 trackCount = 0, playCount = 0, isSubscribed = false
             )
