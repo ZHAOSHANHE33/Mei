@@ -36,7 +36,7 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
      * 当 UncaughtException 发生时会转入该函数来处理
      */
     override fun uncaughtException(thread: Thread, ex: Throwable) {
-        if (!handleException(ex) && mDefaultHandler != null) {
+        if (!handleException(thread, ex) && mDefaultHandler != null) {
             // 如果用户没有处理则让系统默认的异常处理器来处理
             mDefaultHandler?.uncaughtException(thread, ex)
         } else {
@@ -56,7 +56,7 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
      * 自定义错误处理，收集错误信息，发送错误报告等操作均在此完成.
      * @return true: 如果处理了该异常信息; otherwise false.
      */
-    private fun handleException(ex: Throwable?): Boolean {
+    private fun handleException(thread: Thread, ex: Throwable?): Boolean {
         if (ex == null) return false
 
         // 1. (可选) 使用 Toast 来显示异常信息，但在 Compose 或非 UI 线程中直接弹 Toast 可能崩溃
@@ -65,8 +65,8 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
         // 2. 收集设备参数信息
         val infos = collectDeviceInfo(mContext)
 
-        // 3. 保存日志文件
-        saveCrashInfo2File(ex, infos)
+        // 3. 保存日志文件（附带崩溃前最近 logcat，便于定位组合期/渲染期异常）
+        saveCrashInfo2File(thread, ex, infos)
 
         return true
     }
@@ -106,12 +106,15 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
     /**
      * 保存错误信息到文件中
      */
-    private fun saveCrashInfo2File(ex: Throwable, infos: Map<String, String>): String? {
+    private fun saveCrashInfo2File(thread: Thread, ex: Throwable, infos: Map<String, String>): String? {
         val sb = StringBuffer()
         // 拼接设备信息
         for ((key, value) in infos) {
             sb.append("$key=$value\n")
         }
+        sb.append("THREAD=${thread.name}\n")
+        sb.append("CRASH_TIME=${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}\n")
+        sb.append("\n=== STACKTRACE ===\n")
 
         // 拼接堆栈信息
         val writer = StringWriter()
@@ -125,6 +128,10 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
         printWriter.close()
         val result = writer.toString()
         sb.append(result)
+
+        // 附带崩溃前最近的 logcat 缓冲（含应用内诊断日志，如 MeiGlassSurface 的材质路径输出）
+        sb.append("\n=== RECENT LOGCAT (last 300 lines) ===\n")
+        sb.append(dumpRecentLogcat())
 
         try {
             val timestamp = System.currentTimeMillis()
@@ -150,5 +157,25 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
             Log.e(TAG, "an error occured while writing file...", e)
         }
         return null
+    }
+
+    /**
+     * 崩溃瞬间抓取 logcat 主缓冲最近 300 行；超过 3 秒拿不到就放弃，避免拖慢退出。
+     */
+    private fun dumpRecentLogcat(): String {
+        return try {
+            val process = ProcessBuilder("logcat", "-d", "-t", "300", "-v", "time")
+                .redirectErrorStream(true)
+                .start()
+            val finished = process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)
+            if (!finished) {
+                process.destroy()
+                "<logcat dump timeout>"
+            } else {
+                process.inputStream.bufferedReader().use { it.readText() }
+            }
+        } catch (e: Exception) {
+            "<logcat unavailable: ${e.message}>"
+        }
     }
 }

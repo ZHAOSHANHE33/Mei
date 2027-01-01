@@ -202,6 +202,8 @@ internal fun PhoneApp(appState: MeiAppState, pageMotion: PageNavigationMotion) {
             }
         }
         LaunchedEffect(navBackStackEntry) {
+            // 导航轨迹：崩溃日志会附带最近 logcat，据此还原"点哪里之后崩"。
+            android.util.Log.d("MeiNav", "route=${route ?: "null"}")
             searchBarScrollBehavior.state.resetHeightOffset()
             topAppBarScrollBehavior.state.resetHeightOffset()
         }
