@@ -52,11 +52,16 @@ fun <T> rememberPreference(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    // 同步读一次当前值作为初始状态：否则每次进入页面都先用 defaultValue 渲染一帧，
+    // DataStore 真正值到达时开关/滑块会「回放」一次动画（如外观页凝光开关）。
+    val initial = remember(key, context) {
+        runCatching { context.dataStore[key] ?: defaultValue }.getOrDefault(defaultValue)
+    }
     val state = remember(key, context) {
         context.dataStore.data
             .map { it[key] ?: defaultValue }
             .distinctUntilChanged()
-    }.collectAsState(initial = defaultValue)
+    }.collectAsState(initial = initial)
 
     return remember(state, key, coroutineScope) {
         object : MutableState<T> {
@@ -84,12 +89,16 @@ inline fun <reified T : Enum<T>> rememberEnumPreference(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    // 同步读一次当前值作为初始状态，避免进入页面时先闪一帧默认枚举再动画回真实值。
+    val initial = remember(key, context) {
+        runCatching { context.dataStore[key].toEnum(defaultValue = defaultValue) }.getOrDefault(defaultValue)
+    }
     // 监听 Flow
     val state = remember(key, context) {
         context.dataStore.data
             .map { it[key].toEnum(defaultValue = defaultValue) }
             .distinctUntilChanged()
-    }.collectAsState(initial = defaultValue)
+    }.collectAsState(initial = initial)
 
     return remember(state, key, coroutineScope) {
         object : MutableState<T> {

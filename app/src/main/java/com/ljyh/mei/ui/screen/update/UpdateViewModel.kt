@@ -64,6 +64,15 @@ class UpdateViewModel @Inject constructor(
         }
     }
 
+    /** 进入页面时调用：只有还没查过、也没在下载时才自动查一次（对齐 GhReleaseBoost 的 Idle → check）。 */
+    fun checkIfIdle() {
+        val s = _state.value
+        if (s.checking || s.downloading || s.release != null || s.upToDate ||
+            s.error != null || s.downloadedFile != null
+        ) return
+        check()
+    }
+
     fun download() {
         val release = _state.value.release ?: return
         if (_state.value.downloading) return
@@ -75,9 +84,23 @@ class UpdateViewModel @Inject constructor(
                 // 直接套用回调里的百分比，避免与 progress 两个来源不一致。
                 _state.value = _state.value.copy(progress = detail.percent, download = detail)
             }) {
-                is Resource.Success -> _state.value = _state.value.copy(
-                    downloading = false, progress = 100, downloadedFile = result.data,
-                )
+                is Resource.Success -> {
+                    val file = result.data
+                    _state.value = _state.value.copy(
+                        downloading = false, progress = 100, downloadedFile = file,
+                    )
+                    // 与 GhReleaseBoost 一致：下载完成立刻尝试调起系统安装器；
+                    // 未授权「安装未知应用」则直接跳到授权页，回来点「安装更新」即可。
+                    if (repository.canInstallPackages()) {
+                        if (!repository.installApk(file)) {
+                            _state.value = _state.value.copy(
+                                error = "无法调起系统安装器，请点击下方「安装更新」重试",
+                            )
+                        }
+                    } else {
+                        repository.openInstallPermissionSetting()
+                    }
+                }
 
                 is Resource.Error -> _state.value = _state.value.copy(
                     downloading = false, error = result.message,
@@ -98,6 +121,12 @@ class UpdateViewModel @Inject constructor(
     /** 返回 false 表示系统安装器没起来。 */
     fun install(): Boolean {
         val file = _state.value.downloadedFile ?: return false
-        return repository.installApk(file)
+        val ok = repository.installApk(file)
+        if (!ok) {
+            _state.value = _state.value.copy(
+                error = "无法调起系统安装器，请确认已允许「安装未知应用」后重试",
+            )
+        }
+        return ok
     }
 }

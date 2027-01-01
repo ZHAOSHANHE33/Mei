@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.effect.CouiFloatingRenderer
+import com.itos.coui.effect.CouiGlassPanelDefaults
 import com.itos.coui.effect.couiGlassPanel
 import com.itos.coui.shape.CouiShape
 import com.ljyh.mei.constants.AppearanceMode
@@ -126,11 +127,18 @@ fun MeiGlassSurface(
             }
             CouiShape(radius)
         }
+        // 凝光材质染色：有封面时用净化后的封面主色做 themeTint，没有封面回落主题主色。
+        // 不传 themeTint 时 COUI 默认材质是中性灰（LUMINOSITY 灰层 + 灰 Overlay），
+        // 叠在浅色页面上就是一片「灰蒙蒙」，也看不出和液态玻璃的区别。
+        val couiTint = normalizeCoverAccent(MeiCoverTint.seed, dark) ?: colors.primary
+        val couiMaterial = CouiGlassPanelDefaults.material(dark = dark, themeTint = couiTint)
         Box(
             modifier = modifier.couiGlassPanel(
                 backdrop = couiBackdrop!!,
                 renderer = couiRenderer!!,
+                dark = dark,
                 shape = couiShape,
+                material = couiMaterial,
             ),
         ) {
             CompositionLocalProvider(LocalContentColor provides meiGlassContentColor()) { content() }

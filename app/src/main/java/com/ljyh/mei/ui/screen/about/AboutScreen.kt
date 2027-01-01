@@ -59,6 +59,7 @@ import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.utils.preferences.rememberPreference
+import com.ljyh.mei.utils.log.CrashExporter
 import java.time.LocalDate
 
 @Composable
@@ -136,6 +137,19 @@ fun AboutScreen() {
                     title = "日志收集"
                 ) {
                     Screen.Log.navigate(navController)
+                }
+                AboutActionItem(
+                    icon = Icons.Rounded.BugReport,
+                    title = "导出崩溃日志",
+                    subtitle = "闪退记录复制到 下载/MeiCrash，可发给开发者"
+                ) {
+                    CrashExporter.manualExport(context) { count ->
+                        Toast.makeText(
+                            context,
+                            if (count > 0) "已导出 $count 份崩溃日志到 下载/MeiCrash/" else "暂无崩溃日志",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             }
         }

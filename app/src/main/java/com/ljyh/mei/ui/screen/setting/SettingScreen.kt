@@ -79,7 +79,6 @@ fun SettingScreen(scrollBehavior: TopAppBarScrollBehavior) {
 
 @Composable
 internal fun SettingsCategories(selectedRoute: String? = null, compact: Boolean = false, onSelect: (Screen) -> Unit) {
-    val context = LocalContext.current
     CompositionLocalProvider(
         LocalSelectedSettingsRoute provides selectedRoute,
         LocalCompactSettingsCategories provides compact,
@@ -126,17 +125,6 @@ internal fun SettingsCategories(selectedRoute: String? = null, compact: Boolean 
                 SettingsDivider()
                 SettingRow(Screen.Update.route, "检查更新", "从 GitHub 下载并安装新版本", Icons.Rounded.SystemUpdate, MeiCategory.About) {
                     onSelect(Screen.Update)
-                }
-                SettingsDivider()
-                // 纯 IO 动作入口：把私有目录崩溃日志复制到公共下载目录，不依赖日志页。
-                SettingRow("crash_export", "导出崩溃日志", "闪退记录复制到 下载/MeiCrash，可发给开发者", Icons.Rounded.BugReport, MeiCategory.About) {
-                    CrashExporter.manualExport(context) { count ->
-                        Toast.makeText(
-                            context,
-                            if (count > 0) "已导出 $count 份崩溃日志到 下载/MeiCrash/" else "暂无崩溃日志",
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
                 }
                 SettingsDivider()
                 SettingRow(Screen.About.route, "关于 NetMusic", null, Icons.Rounded.Info, MeiCategory.About) {

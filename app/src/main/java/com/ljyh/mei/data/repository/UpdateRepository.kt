@@ -101,9 +101,82 @@ class UpdateRepository @Inject constructor(
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME
 
+    // ---------------------------------------------------------------- 远程镜像配置
+
+    private fun mirrorPrefs() = context.getSharedPreferences(MIRROR_PREFS, Context.MODE_PRIVATE)
+
+    private fun ensureSlash(prefix: String): String = if (prefix.endsWith("/")) prefix else "$prefix/"
+
+    /**
+     * 当前生效的镜像列表：优先用远程 mirrors.json 的本地缓存，没有缓存/解析失败时用内置兜底。
+     * 远程列表由 GhReleaseBoost 的 Actions 每天巡检更新，这里直接复用同一份配置。
+     */
+    fun currentMirrors(): List<Mirror> {
+        val raw = mirrorPrefs().getString(KEY_MIRROR_JSON, null)
+        val cached = raw?.let {
+            runCatching { json.decodeFromString<MirrorConfigDto>(it) }.getOrNull()
+        }?.mirrors?.mapNotNull { entry ->
+            val prefix = ensureSlash(entry.prefix.trim())
+            if (!prefix.startsWith("http") || prefix.length <= 8) return@mapNotNull null
+            val label = entry.label.trim().ifBlank {
+                prefix.removePrefix("https://").removePrefix("http://").substringBefore("/")
+            }
+            Mirror(label, prefix)
+        }?.takeIf { it.isNotEmpty() }
+        return cached ?: BUILTIN_MIRRORS
+    }
+
+    /**
+     * 异步刷新远程镜像列表：6 小时内不重复请求；全部源都失败也记下时间，
+     * 避免每次检查更新都白等几个超时。顺序同 GhReleaseBoost：raw → jsDelivr → 已有镜像代理 raw。
+     */
+    suspend fun refreshMirrorsIfStale() = withContext(Dispatchers.IO) {
+        val prefs = mirrorPrefs()
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(KEY_MIRROR_FETCHED_AT, 0L) < MIRROR_REFRESH_MS) return@withContext
+        val cachedVersion = prefs.getInt(KEY_MIRROR_VERSION, 0)
+        val urls = buildList {
+            add(MIRROR_RAW_URL)
+            add(MIRROR_JSDELIVR_URL)
+            currentMirrors().take(2).forEach { add(it.prefix + MIRROR_RAW_URL) }
+        }
+        for (url in urls) {
+            val body = runCatching {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", USER_AGENT)
+                    .build()
+                probeClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) null else response.body.string()
+                }
+            }.getOrNull() ?: continue
+            val parsed = runCatching { json.decodeFromString<MirrorConfigDto>(body) }.getOrNull() ?: continue
+            val valid = parsed.mirrors.mapNotNull { entry ->
+                val prefix = ensureSlash(entry.prefix.trim())
+                if (!prefix.startsWith("http") || prefix.length <= 8) return@mapNotNull null
+                val label = entry.label.trim().ifBlank {
+                    prefix.removePrefix("https://").removePrefix("http://").substringBefore("/")
+                }
+                MirrorEntryDto(label, prefix)
+            }
+            if (valid.isEmpty()) continue
+            // 版本号不倒退；相同版本也刷新 fetchedAt，避免每次启动都重新请求。
+            if (parsed.version > 0 && parsed.version < cachedVersion) continue
+            prefs.edit()
+                .putString(KEY_MIRROR_JSON, json.encodeToString(MirrorConfigDto(parsed.version, parsed.updatedAt, valid)))
+                .putInt(KEY_MIRROR_VERSION, parsed.version)
+                .putLong(KEY_MIRROR_FETCHED_AT, now)
+                .apply()
+            Timber.tag(TAG).i("mirrors refreshed: v%d, %d entries", parsed.version, valid.size)
+            return@withContext
+        }
+        prefs.edit().putLong(KEY_MIRROR_FETCHED_AT, now).apply()
+    }
+
     // ---------------------------------------------------------------- 查询版本
 
     suspend fun latestRelease(force: Boolean = false): Resource<AppRelease> = withContext(Dispatchers.IO) {
+        runCatching { refreshMirrorsIfStale() }
         val now = System.currentTimeMillis()
         val cache = readCache()
         if (cache != null && cache.tag.isNotBlank()) {
@@ -209,7 +282,7 @@ class UpdateRepository @Inject constructor(
      */
     private fun fetchLatestTagViaRedirect(): String? {
         val webUrl = "https://github.com/$OWNER/$REPO/releases/latest"
-        val candidates = listOf(webUrl) + MIRRORS.map { it.prefix + webUrl }
+        val candidates = listOf(webUrl) + currentMirrors().map { it.prefix + webUrl }
         for (url in candidates) {
             val tag = runCatching {
                 val request = Request.Builder()
@@ -300,6 +373,7 @@ class UpdateRepository @Inject constructor(
         release: AppRelease,
         onProgress: (DownloadProgress) -> Unit,
     ): Resource<File> = withContext(Dispatchers.IO) {
+        runCatching { refreshMirrorsIfStale() }
         val dir = File(context.filesDir, "updates").apply { mkdirs() }
         val target = File(dir, "mei-${release.tag}.apk")
         val part = File(dir, "mei-${release.tag}.apk.part")
@@ -369,7 +443,7 @@ class UpdateRepository @Inject constructor(
 
     /** 下载源：若干公共加速前缀 + 官方直连，官方始终留在最后兜底。 */
     private fun sourcesFor(release: AppRelease): List<Source> =
-        MIRRORS.map { Source(it.label, it.prefix + release.downloadUrl) } +
+        currentMirrors().map { Source(it.label, it.prefix + release.downloadUrl) } +
             Source("直连 GitHub", release.downloadUrl)
 
     /**
@@ -666,6 +740,17 @@ class UpdateRepository @Inject constructor(
         private const val CACHE_TTL_MS = 10 * 60 * 1000L
         private const val MIN_FORCE_INTERVAL_MS = 30 * 1000L
 
+        // ---- 远程镜像配置：直接读取 GhReleaseBoost 的 mirrors.json（同作者仓库） ----
+        private const val MIRROR_PREFS = "update_mirrors"
+        private const val KEY_MIRROR_JSON = "config_json"
+        private const val KEY_MIRROR_FETCHED_AT = "fetched_at"
+        private const val KEY_MIRROR_VERSION = "version"
+        private const val MIRROR_REFRESH_MS = 6 * 60 * 60 * 1000L
+        private const val MIRROR_RAW_URL =
+            "https://raw.githubusercontent.com/ZHAOSHANHE33/GhReleaseBoost/main/mirrors.json"
+        private const val MIRROR_JSDELIVR_URL =
+            "https://cdn.jsdelivr.net/gh/ZHAOSHANHE33/GhReleaseBoost@main/mirrors.json"
+
         /**
          * 从重定向地址里抠 tag。镜像会给出相对路径
          * （`/https://github.com/.../releases/tag/v2.3.9`），所以只认 `/releases/tag/` 之后那段。
@@ -673,14 +758,16 @@ class UpdateRepository @Inject constructor(
         private val TAG_IN_LOCATION = Regex("""/releases/tag/([^/?#\s"']+)""")
 
         /**
-         * 公共加速反代。都是社区服务，随时可能失效，所以顺序由探测决定、
-         * 失败会自动跳下一个，官方直连始终在最后兜底。
+         * APK 内置兜底：远程列表与缓存都不可用时的最后保障
+         * （与 GhReleaseBoost 的 BUILTIN_MIRRORS 保持一致，2026-12-31 实测存活）。
          */
-        private val MIRRORS = listOf(
-            Mirror("ghfast.top", "https://ghfast.top/"),
-            Mirror("ghproxy.net", "https://ghproxy.net/"),
+        private val BUILTIN_MIRRORS = listOf(
             Mirror("gh-proxy.com", "https://gh-proxy.com/"),
-            Mirror("moeyy.xyz", "https://github.moeyy.xyz/"),
+            Mirror("ghproxy.net", "https://ghproxy.net/"),
+            Mirror("gh.catmak.name", "https://gh.catmak.name/"),
+            Mirror("ghproxy.xzhouqd.com", "https://ghproxy.xzhouqd.com/"),
+            Mirror("hub.ddayh.com", "https://hub.ddayh.com/"),
+            Mirror("gh.idayer.com", "https://gh.idayer.com/"),
         )
 
         /** 判断 [remote] 是否比 [current] 新。 */
@@ -719,4 +806,17 @@ private data class UpdateCache(
     val assets: List<ReleaseAssetDto> = emptyList(),
     /** 上次成功查询的 `ETag`，用来做条件请求换 304（不计额度）。 */
     val etag: String = "",
+)
+
+@Serializable
+private data class MirrorEntryDto(
+    val label: String = "",
+    val prefix: String = "",
+)
+
+@Serializable
+private data class MirrorConfigDto(
+    val version: Int = 0,
+    val updatedAt: String = "",
+    val mirrors: List<MirrorEntryDto> = emptyList(),
 )

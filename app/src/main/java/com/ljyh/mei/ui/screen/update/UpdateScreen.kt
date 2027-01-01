@@ -29,7 +29,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +59,9 @@ import java.util.Locale
 fun UpdateScreen(viewModel: UpdateViewModel = hiltViewModel()) {
     val nav = LocalNavController.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // 进入页面自动检查一次（状态未检查时）；已有结果不打断。
+    LaunchedEffect(Unit) { viewModel.checkIfIdle() }
 
     MeiPinnedPage(
         title = "检查更新",
@@ -157,6 +162,7 @@ fun UpdateScreen(viewModel: UpdateViewModel = hiltViewModel()) {
 
             val release = state.release
             if (release != null && !release.notes.isNullOrBlank()) {
+                val notes = remember(release.notes) { plainNotes(release.notes) }
                 UpdateCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("更新日志", style = MaterialTheme.typography.titleSmall)
@@ -167,7 +173,7 @@ fun UpdateScreen(viewModel: UpdateViewModel = hiltViewModel()) {
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            release.notes.take(2000),
+                            notes.take(2400),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -282,7 +288,7 @@ private fun UpdateBanner() {
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp)) {
             Text(
-                "Mei · NetMusic",
+                "NetMusic",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-0.5).sp,
@@ -290,7 +296,7 @@ private fun UpdateBanner() {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "凝光播放 · 多镜像加速更新",
+                "凝光播放，多镜像加速更新",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.86f),
@@ -301,7 +307,8 @@ private fun UpdateBanner() {
 
 @Composable
 private fun UpdateCard(content: @Composable () -> Unit) {
-    Box(
+    // 必须是 Column：之前用 Box 时「当前版本 / 最新版本 / 状态」三行全叠在同一位置。
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
@@ -346,3 +353,43 @@ private fun formatSpeed(bytesPerSecond: Long): String =
     } else {
         String.format(Locale.US, "%d KB/s", bytesPerSecond / 1024)
     }
+
+/**
+ * 把 Release 原文里的 Markdown 标记清成可读纯文本（只用于展示，不改数据）。
+ * 做法与 GhReleaseBoost 一致：去掉标题井号、列表符号、加粗/斜体、行内代码、链接、HTML 标签与代码围栏，
+ * 列表项换成「· 」，避免卡片里满屏 ## / ###。
+ */
+private fun plainNotes(raw: String): String {
+    if (raw.isBlank()) return ""
+    val lines = ArrayList<String>()
+    var inCode = false
+    for (line in raw.lines()) {
+        val t = line.trim()
+        if (t.startsWith("```")) { inCode = !inCode; continue }
+        if (inCode) { if (t.isNotEmpty()) lines.add(t); continue }
+        if (t.isEmpty()) { if (lines.isNotEmpty() && lines.last().isNotEmpty()) lines.add(""); continue }
+        if (t.matches(Regex("^[-*_]{3,}$"))) continue
+        var s = t
+        s = s.replace(Regex("^#{1,6}\\s*"), "")
+        s = s.replace(Regex("^>\\s*"), "")
+        s = s.replace(Regex("^[-*+]\\s+"), "· ")
+        s = s.replace(Regex("^\\d+[.)]\\s+"), "")
+        s = s.replace(Regex("!\\[[^\\]]*]\\([^)]*\\)"), "")
+        s = s.replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+        s = s.replace(Regex("`([^`]*)`"), "$1")
+        s = s.replace(Regex("(\\*\\*|__|~~|\\*|_)"), "")
+        s = s.replace(Regex("<[^>]+>"), "")
+        s = s.trim()
+        if (s.isNotEmpty()) lines.add(s)
+    }
+    val out = StringBuilder()
+    for (l in lines) {
+        if (l.isEmpty()) {
+            if (out.isNotEmpty() && !out.endsWith("\n\n")) out.append('\n')
+        } else {
+            if (out.isNotEmpty() && !out.endsWith("\n")) out.append('\n')
+            out.append(l)
+        }
+    }
+    return out.toString().trim()
+}
