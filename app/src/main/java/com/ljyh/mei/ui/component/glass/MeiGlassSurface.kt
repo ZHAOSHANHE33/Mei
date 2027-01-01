@@ -4,7 +4,6 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.AbsoluteCornerSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -105,8 +104,6 @@ fun MeiGlassSurface(
             when {
                 clipShape === CircleShape -> CouiShape(1000.dp) // CouiShape 钳制到短边一半 → 胶囊
                 clipShape is SquircleShape -> CouiShape(clipShape.cornerRadiusDp)
-                clipShape is RoundedCornerShape ->
-                    CouiShape((clipShape.topStart as? AbsoluteCornerSize)?.size ?: 24.dp)
                 else -> CouiShape(24.dp)
             }
         }

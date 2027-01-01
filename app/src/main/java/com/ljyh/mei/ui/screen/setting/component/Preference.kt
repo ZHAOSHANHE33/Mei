@@ -45,7 +45,7 @@ import com.ljyh.mei.ui.component.glass.LocalMeiPageTitlePlacement
 import com.ljyh.mei.ui.component.glass.MeiPageTitlePlacement
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
-import com.itos.coui.dialog.CouiSingleChoiceDialog
+import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.dialog.CouiSingleChoiceItem
 
 private val LocalPreferenceSegmentColor = compositionLocalOf<Color?> { null }
@@ -193,7 +193,7 @@ fun <T> ListPreference(
             // ColorOS 凝光：原生底部单选弹层（凝光材质 + 底部锚定）。
             val couiItems: List<CouiSingleChoiceItem<Any>> =
                 values.map { CouiSingleChoiceItem(it as Any, valueText(it)) }
-            CouiSingleChoiceDialog(
+            SingleChoiceDialog(
                 visible = true,
                 title = titleText,
                 items = couiItems,
