@@ -107,7 +107,7 @@ class SquircleShape(
         for (i in 1..segments) {
             val t = i.toFloat() / segments
             val alongOut = radius * t
-            val alongIn = radius * pow(1f - pow(t, n), 1f / n)
+            val alongIn = radius * (1f - t.pow(n)).pow(1f / n)
             path.lineTo(
                 corner.x + inDir.x * alongIn + outDir.x * alongOut,
                 corner.y + inDir.y * alongIn + outDir.y * alongOut,
