@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
 
     private fun configureLogging() {
         CrashHandler.init(this)
+        // 把私有目录里尚未导出的崩溃日志复制到公共下载目录，崩溃页打不开也能取走日志。
+        com.ljyh.mei.utils.log.CrashExporter.exportPending(this)
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
         Timber.plant(FileLoggingTree(this))
     }
