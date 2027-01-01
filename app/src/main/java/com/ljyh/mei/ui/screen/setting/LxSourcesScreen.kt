@@ -1,4 +1,3 @@
-import com.ljyh.mei.ui.component.coui.MeiSwitch
 package com.ljyh.mei.ui.screen.setting
 
 import com.ljyh.mei.ui.component.glass.MeiTopAppBar
@@ -42,6 +41,7 @@ import dev.chrisbanes.haze.hazeSource
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.ui.component.layout.meiPageGutter
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

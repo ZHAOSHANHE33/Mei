@@ -1,4 +1,3 @@
-import com.ljyh.mei.ui.component.coui.MeiSwitch
 package com.ljyh.mei.ui.screen.setting
 
 import android.widget.Toast
@@ -35,6 +34,7 @@ import com.ljyh.mei.playback.source.musicfree.*
 import com.ljyh.mei.ui.component.glass.MeiPinnedLazyPage
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.local.LocalNavController
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 
 @Composable
 fun MusicFreePluginsScreen(viewModel: MusicFreePluginsViewModel = hiltViewModel()) {

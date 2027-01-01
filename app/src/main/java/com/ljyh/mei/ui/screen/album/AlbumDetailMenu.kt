@@ -1,4 +1,3 @@
-import com.ljyh.mei.ui.component.coui.MeiRadioButton
 package com.ljyh.mei.ui.screen.album
 
 import androidx.compose.foundation.layout.*
@@ -25,6 +24,7 @@ import com.ljyh.mei.ui.component.menu.MeiDetailMoreButton
 import com.ljyh.mei.ui.component.menu.MeiDetailMoreButtonStyle
 import com.ljyh.mei.ui.component.menu.MeiMenuItem
 import com.ljyh.mei.utils.share.MediaShareLink
+import com.ljyh.mei.ui.component.coui.MeiRadioButton
 
 @Composable
 internal fun AlbumDetailMoreButton(
