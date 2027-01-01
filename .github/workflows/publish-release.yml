@@ -37,9 +37,14 @@ jobs:
           mkdir -p rel
           arm=$(find artifacts -type f -name '*arm64-v8a*.apk' | head -n 1)
           x86=$(find artifacts -type f -name '*x86_64*.apk' | head -n 1)
-          test -n "$arm" && test -n "$x86"
+          # arm64 必须存在；x86_64 为可选（CI 已改为仅编 arm64 提速）
+          test -n "$arm"
           cp "$arm" "rel/NetMusic-${{ inputs.tag }}-arm64-v8a.apk"
-          cp "$x86" "rel/NetMusic-${{ inputs.tag }}-x86_64.apk"
+          if [ -n "$x86" ]; then
+            cp "$x86" "rel/NetMusic-${{ inputs.tag }}-x86_64.apk"
+          else
+            echo "No x86_64 APK in this build (arm64-only CI), skipping."
+          fi
           ls -la rel
 
       - name: Resolve built commit
