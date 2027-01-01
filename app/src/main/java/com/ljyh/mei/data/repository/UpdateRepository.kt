@@ -111,7 +111,7 @@ class UpdateRepository @Inject constructor(
      * 当前生效的镜像列表：优先用远程 mirrors.json 的本地缓存，没有缓存/解析失败时用内置兜底。
      * 远程列表由 GhReleaseBoost 的 Actions 每天巡检更新，这里直接复用同一份配置。
      */
-    fun currentMirrors(): List<Mirror> {
+    private fun currentMirrors(): List<Mirror> {
         val raw = mirrorPrefs().getString(KEY_MIRROR_JSON, null)
         val cached = raw?.let {
             runCatching { json.decodeFromString<MirrorConfigDto>(it) }.getOrNull()
@@ -130,7 +130,7 @@ class UpdateRepository @Inject constructor(
      * 异步刷新远程镜像列表：6 小时内不重复请求；全部源都失败也记下时间，
      * 避免每次检查更新都白等几个超时。顺序同 GhReleaseBoost：raw → jsDelivr → 已有镜像代理 raw。
      */
-    suspend fun refreshMirrorsIfStale() = withContext(Dispatchers.IO) {
+    private suspend fun refreshMirrorsIfStale() = withContext(Dispatchers.IO) {
         val prefs = mirrorPrefs()
         val now = System.currentTimeMillis()
         if (now - prefs.getLong(KEY_MIRROR_FETCHED_AT, 0L) < MIRROR_REFRESH_MS) return@withContext
