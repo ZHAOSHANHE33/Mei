@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
@@ -76,6 +77,66 @@ class ShareViewModel @Inject constructor(
     fun ensureQrLoginStarted() {
         if (_qrLoginState.value == QrLoginUiState.Idle) startQrLogin()
     }
+
+    /**
+     * 生成账号导出 JSON。未登录（无 cookie）时返回 null。
+     * 导出的凭据等价于账号本身，仅在用户主动保存到本地文件时生成。
+     */
+    suspend fun buildAccountExport(): String? {
+        val preferences = context.dataStore.data.first()
+        val cookie = preferences[CookieKey]?.takeIf(String::isNotBlank) ?: return null
+        val account = JSONObject().apply {
+            put("version", 1)
+            put("cookie", cookie)
+            preferences[UserIdKey]?.takeIf(String::isNotBlank)?.let { put("userId", it) }
+            preferences[UserNicknameKey]?.takeIf(String::isNotBlank)?.let { put("nickname", it) }
+            preferences[UserAvatarUrlKey]?.takeIf(String::isNotBlank)?.let { put("avatarUrl", it) }
+            put("exportedAt", java.time.OffsetDateTime.now().toString())
+        }
+        return JSONObject().put("meiAccount", account).toString(2)
+    }
+
+    /**
+     * 从导出 JSON 或纯 MUSIC_U 文本导入账号，未登录状态下也能使用。
+     * 写入 cookie 后由 [refreshUserAccount] 自动补全昵称与头像。
+     */
+    fun importAccountPayload(payload: String, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            val cookie = extractImportCookie(payload)
+            if (cookie == null) {
+                onResult("未识别到登录凭据：请选择本应用导出的 JSON 文件，或粘贴 MUSIC_U 值")
+                return@launch
+            }
+            context.dataStore.edit { preferences ->
+                val changed = preferences[CookieKey].orEmpty() != cookie
+                preferences[CookieKey] = cookie
+                if (changed) {
+                    preferences.remove(UserIdKey)
+                    preferences.remove(UserNicknameKey)
+                    preferences.remove(UserAvatarUrlKey)
+                    preferences.remove(UserPhotoKey)
+                }
+            }
+            refreshUserAccount()
+            onResult("账号已导入，正在验证登录状态…")
+        }
+    }
+
+    /** 从导出 JSON、完整 Cookie 串或纯值中提取 MUSIC_U。 */
+    private fun extractImportCookie(payload: String): String? {
+        val text = payload.trim()
+        if (text.isEmpty()) return null
+        runCatching {
+            val root = JSONObject(text)
+            val account = root.optJSONObject("meiAccount") ?: root
+            val cookie = account.optString("cookie").trim()
+            if (cookie.isNotBlank()) return cookie
+        }
+        MusicUCookiePattern.find(text)?.groupValues?.get(1)?.let { return it }
+        // 兜底：整段不含空白的长文本视为纯凭据值
+        return text.takeIf { it.length >= 16 && !it.contains(' ') }
+    }
+
 
     fun startQrLogin() {
         qrLoginJob?.cancel()
@@ -218,6 +279,9 @@ class ShareViewModel @Inject constructor(
         const val QR_POLL_INTERVAL_MS = 1_200L
         const val MAX_CONSECUTIVE_NETWORK_ERRORS = 15
         val QR_LOGIN_MAX_DURATION_NANOS = TimeUnit.MINUTES.toNanos(3)
+
+        /** 从任意 Cookie 串中提取 MUSIC_U 值。 */
+        val MusicUCookiePattern = Regex("(?:^|[;,\\s])MUSIC_U=([^;,\\s]+)", RegexOption.IGNORE_CASE)
 
         fun buildQrLoginUrl(unikey: String): String {
             val encodedKey = URLEncoder.encode(unikey, StandardCharsets.UTF_8.toString())

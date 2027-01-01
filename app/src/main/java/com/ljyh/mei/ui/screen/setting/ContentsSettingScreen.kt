@@ -1,6 +1,8 @@
 package com.ljyh.mei.ui.screen.setting
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -11,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Cookie
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.TipsAndUpdates
@@ -27,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -61,6 +66,10 @@ import com.ljyh.mei.utils.preferences.AudioSourceMode
 import com.ljyh.mei.utils.preferences.AudioSourceModeKey
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +88,47 @@ fun ContentsSettingScreen(
     var showCookieCheckResult by remember { mutableStateOf(false) }
     val userAccount by viewModel.userAccount.collectAsState()
     val qrLoginState by viewModel.qrLoginState.collectAsState()
+
+    val scope = rememberCoroutineScope()
+    var pendingExportJson by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val json = pendingExportJson
+        pendingExportJson = null
+        if (uri != null && json != null) {
+            scope.launch {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: error("无法写入所选位置")
+                }.onSuccess {
+                    Toast.makeText(context, "账号已导出，请妥善保管该文件", Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Toast.makeText(context, "导出失败：${it.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    stream.readBytes().toString(Charsets.UTF_8)
+                }
+            }.getOrNull().orEmpty()
+            if (text.isBlank()) {
+                Toast.makeText(context, "无法读取所选文件", Toast.LENGTH_LONG).show()
+            } else {
+                viewModel.importAccountPayload(text) { message ->
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
 
     val userName = when (val result = userAccount) {
         is Resource.Success -> if (result.data.code == 200 && result.data.profile != null) {
@@ -180,6 +230,35 @@ fun ContentsSettingScreen(
                             viewModel.getUserAccount()
                         }
                     }
+                )
+
+                PreferenceEntry(
+                    title = { Text("导出账号") },
+                    description = "把当前登录凭据保存为 JSON 文件备份",
+                    icon = { Icon(Icons.Rounded.FileDownload, "导出账号") },
+                    onClick = {
+                        scope.launch {
+                            val json = viewModel.buildAccountExport()
+                            if (json == null) {
+                                Toast.makeText(context, "尚未登录网易云账号", Toast.LENGTH_SHORT).show()
+                            } else {
+                                pendingExportJson = json
+                                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                                exportLauncher.launch("mei-account-$stamp.json")
+                            }
+                        }
+                    },
+                )
+
+                PreferenceEntry(
+                    title = { Text("导入账号") },
+                    description = "从导出的 JSON 文件恢复登录，未登录也可使用",
+                    icon = { Icon(Icons.Rounded.FileUpload, "导入账号") },
+                    onClick = {
+                        importLauncher.launch(
+                            arrayOf("application/json", "application/octet-stream", "text/plain")
+                        )
+                    },
                 )
             }
             PreferenceSection("QQ 音乐账号") {

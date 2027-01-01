@@ -15,15 +15,13 @@ val meiAbiSplits = providers.gradleProperty("meiAbiSplits")
 
 android {
     namespace = "com.ljyh.mei"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.ljyh.mei"
         minSdk = 29
         targetSdk = 37
-        versionCode = 34
-        versionName = "3.0.4"
+        versionCode = 26
+        versionName = "2.5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -104,8 +102,6 @@ kotlin {
 }
 
 dependencies {
-    implementation(variantOf(libs.zstd.jni) { artifactType("aar") })
-    testRuntimeOnly(libs.zstd.jni)
     implementation(libs.quickjs)
 
     implementation(libs.androidx.core.ktx)
@@ -132,7 +128,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.ui.test.junit4)
     testImplementation(libs.ktor.client.mock)
-    testImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
@@ -184,7 +179,7 @@ dependencies {
         exclude(group = "com.google.code.gson", module = "gson")
     }
     implementation(libs.logging.interceptor)
-    ksp(libs.kotlin.metadata.jvm)
+    ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.3.20")
 
 
     // 列表拖拽
