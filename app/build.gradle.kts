@@ -195,6 +195,7 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.haze.glass)
     implementation(libs.zxing.core)
+    implementation(libs.zstd.jni)
 
 
 }
