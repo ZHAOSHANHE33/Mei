@@ -2,6 +2,8 @@ package com.ljyh.mei.ui.theme
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
@@ -24,7 +26,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.pow
 import androidx.compose.ui.unit.sp
 import com.ljyh.mei.constants.AppearanceMode
 import com.materialkolor.DynamicMaterialTheme
@@ -39,32 +43,55 @@ val LocalMeiAppearanceMode = staticCompositionLocalOf { AppearanceMode.LiquidGla
  * [smoothing] 越大曲线越「方」（0.55 对应 n≈3.9，接近 ColorOS/iOS 连续圆角的手感）。
  */
 class SquircleShape(
-    private val cornerRadiusDp: Float,
+    private val cornerRadius: Dp,
     private val smoothing: Float = 0.55f,
-) : Shape {
+) : CornerBasedShape(
+    topStart = CornerSize(cornerRadius),
+    topEnd = CornerSize(cornerRadius),
+    bottomEnd = CornerSize(cornerRadius),
+    bottomStart = CornerSize(cornerRadius),
+) {
     override fun createOutline(
         size: Size,
+        topStart: Float,
+        topEnd: Float,
+        bottomEnd: Float,
+        bottomStart: Float,
         layoutDirection: LayoutDirection,
-        density: Density,
     ): Outline {
-        val radius = (cornerRadiusDp * density.density)
-            .coerceAtMost(minOf(size.width, size.height) / 2f)
-        if (radius <= 0f) {
+        if (topStart <= 0f && topEnd <= 0f && bottomEnd <= 0f && bottomStart <= 0f) {
             return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
         }
         val n = 2f + smoothing.coerceIn(0f, 1f) * 3.5f
         val path = Path().apply {
-            moveTo(0f, radius)
-            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), radius, n)
-            lineTo(size.width - radius, 0f)
-            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), radius, n)
-            lineTo(size.width, size.height - radius)
-            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), radius, n)
-            lineTo(radius, size.height)
-            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), radius, n)
+            moveTo(topStart, 0f)
+            lineTo(size.width - topEnd, 0f)
+            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), topEnd, n)
+            lineTo(size.width, size.height - bottomEnd)
+            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), bottomEnd, n)
+            lineTo(bottomStart, size.height)
+            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), bottomStart, n)
+            lineTo(0f, topStart)
+            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), topStart, n)
             close()
         }
         return Outline.Generic(path)
+    }
+
+    override fun copy(
+        topStart: CornerSize,
+        topEnd: CornerSize,
+        bottomEnd: CornerSize,
+        bottomStart: CornerSize,
+    ): CornerBasedShape {
+        // 四角仍为同尺寸时保持 squircle；外部传入不同角尺寸时回退圆角保证类型兼容。
+        val a = topStart as? SquircleCornerSize
+        if (a != null && topEnd is SquircleCornerSize && bottomEnd is SquircleCornerSize &&
+            bottomStart is SquircleCornerSize
+        ) {
+            return SquircleShape(a.dp, smoothing)
+        }
+        return RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
     }
 
     /** 从进入侧（[inDir] 方向距角点 [radius]）过渡到离开侧（[outDir] 方向距角点 [radius]）。 */
@@ -80,7 +107,7 @@ class SquircleShape(
         for (i in 1..segments) {
             val t = i.toFloat() / segments
             val alongOut = radius * t
-            val alongIn = radius * kotlin.math.pow(1f - kotlin.math.pow(t, n), 1f / n)
+            val alongIn = radius * pow(1f - pow(t, n), 1f / n)
             path.lineTo(
                 corner.x + inDir.x * alongIn + outDir.x * alongOut,
                 corner.y + inDir.y * alongIn + outDir.y * alongOut,
@@ -89,13 +116,18 @@ class SquircleShape(
     }
 }
 
+/** 标记类：记住构造 squircle 时用的 Dp 半径，copy 时还原。 */
+private class SquircleCornerSize(val dp: Dp) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float = dp.value * density.density
+}
+
 /** ColorOS 凝光模式的全局形状：与液态玻璃同半径，但换成连续曲率。 */
 private val MeiColorOSShapes = Shapes(
-    extraSmall = SquircleShape(8f),
-    small = SquircleShape(12f),
-    medium = SquircleShape(18f),
-    large = SquircleShape(24f),
-    extraLarge = SquircleShape(32f),
+    extraSmall = SquircleShape(8.dp),
+    small = SquircleShape(12.dp),
+    medium = SquircleShape(18.dp),
+    large = SquircleShape(24.dp),
+    extraLarge = SquircleShape(32.dp),
 )
 
 private fun meiShapes(mode: AppearanceMode): Shapes =

@@ -27,7 +27,7 @@ import com.ljyh.mei.playback.source.CacheManager
 import com.ljyh.mei.playback.source.PodcastTrackRegistry
 import com.ljyh.mei.utils.image.ArtworkRequestInterceptor
 import com.ljyh.mei.utils.power.canUseBatteryIntensiveFeatures
-import com.itos.coui.Coui
+import com.itos.coui.theme.Coui
 import com.itos.coui.material3.CouiMaterial3Style
 import com.ljyh.mei.utils.preferences.dataStore
 import dagger.hilt.android.HiltAndroidApp
