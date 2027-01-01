@@ -11,15 +11,95 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ljyh.mei.constants.AppearanceMode
 import com.materialkolor.DynamicMaterialTheme
 
 internal val LocalMeiDarkTheme = compositionLocalOf { false }
+
+/** 当前全局外观模式；由 MeiApp 在根部提供。 */
+val LocalMeiAppearanceMode = staticCompositionLocalOf { AppearanceMode.LiquidGlass }
+
+/**
+ * 连续曲率圆角（squircle）：直边区段保持直线，角区用超椭圆 |x/r|^n + |y/r|^n = 1 的弧段过渡。
+ * [smoothing] 越大曲线越「方」（0.55 对应 n≈3.9，接近 ColorOS/iOS 连续圆角的手感）。
+ */
+class SquircleShape(
+    private val cornerRadiusDp: Float,
+    private val smoothing: Float = 0.55f,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val radius = (cornerRadiusDp * density.density)
+            .coerceAtMost(minOf(size.width, size.height) / 2f)
+        if (radius <= 0f) {
+            return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+        }
+        val n = 2f + smoothing.coerceIn(0f, 1f) * 3.5f
+        val path = Path().apply {
+            moveTo(0f, radius)
+            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), radius, n)
+            lineTo(size.width - radius, 0f)
+            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), radius, n)
+            lineTo(size.width, size.height - radius)
+            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), radius, n)
+            lineTo(radius, size.height)
+            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), radius, n)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+
+    /** 从进入侧（[inDir] 方向距角点 [radius]）过渡到离开侧（[outDir] 方向距角点 [radius]）。 */
+    private fun drawCorner(
+        path: Path,
+        corner: Offset,
+        inDir: Offset,
+        outDir: Offset,
+        radius: Float,
+        n: Float,
+    ) {
+        val segments = 16
+        for (i in 1..segments) {
+            val t = i.toFloat() / segments
+            val alongOut = radius * t
+            val alongIn = radius * kotlin.math.pow(1f - kotlin.math.pow(t, n), 1f / n)
+            path.lineTo(
+                corner.x + inDir.x * alongIn + outDir.x * alongOut,
+                corner.y + inDir.y * alongIn + outDir.y * alongOut,
+            )
+        }
+    }
+}
+
+/** ColorOS 凝光模式的全局形状：与液态玻璃同半径，但换成连续曲率。 */
+private val MeiColorOSShapes = Shapes(
+    extraSmall = SquircleShape(8f),
+    small = SquircleShape(12f),
+    medium = SquircleShape(18f),
+    large = SquircleShape(24f),
+    extraLarge = SquircleShape(32f),
+)
+
+private fun meiShapes(mode: AppearanceMode): Shapes =
+    if (mode == AppearanceMode.ColorOS) MeiColorOSShapes else MeiShapes
 
 /** Stable reading surfaces; artwork and interactive roles retain the dynamic accent. */
 internal fun meiColorScheme(accent: ColorScheme, dark: Boolean): ColorScheme {
@@ -88,6 +168,7 @@ private val MeiTypography = Typography(
 fun MusicTheme(
     seedColor: Color,
     isDark: Boolean = isSystemInDarkTheme(),
+    appearanceMode: AppearanceMode = AppearanceMode.LiquidGlass,
     content: @Composable () -> Unit,
 ) {
     DynamicMaterialTheme(
@@ -96,21 +177,26 @@ fun MusicTheme(
         animate = true,
         animationSpec = tween(400),
         typography = MeiTypography,
-        shapes = MeiShapes,
+        shapes = meiShapes(appearanceMode),
     ) {
-        MusicThemeContent(isDark = isDark, content = content)
+        MusicThemeContent(isDark = isDark, appearanceMode = appearanceMode, content = content)
     }
 }
 
 @Composable
-private fun MusicThemeContent(isDark: Boolean, content: @Composable () -> Unit) {
+private fun MusicThemeContent(
+    isDark: Boolean,
+    appearanceMode: AppearanceMode,
+    content: @Composable () -> Unit,
+) {
     MaterialTheme(
         colorScheme = meiColorScheme(MaterialTheme.colorScheme, isDark),
-        shapes = MeiShapes,
+        shapes = meiShapes(appearanceMode),
         typography = MeiTypography,
     ) {
         CompositionLocalProvider(
             LocalMeiDarkTheme provides isDark,
+            LocalMeiAppearanceMode provides appearanceMode,
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             content = content,
         )

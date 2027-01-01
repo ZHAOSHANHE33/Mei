@@ -39,10 +39,23 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import kotlinx.coroutines.delay
+
+/** ColorOS 凝光模式的弹层表面：squircle 圆角 + 容器色，去掉 M3 的色调抬升。 */
+@Composable
+private fun meiDialogSurface(): Pair<Shape, androidx.compose.ui.graphics.Color> {
+    return if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
+        MaterialTheme.shapes.extraLarge to MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        AlertDialogDefaults.shape to AlertDialogDefaults.containerColor
+    }
+}
 
 
 
@@ -59,11 +72,13 @@ fun DefaultDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        val (shape, containerColor) = meiDialogSurface()
         Surface(
             modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation
+            shape = shape,
+            color = containerColor,
+            tonalElevation = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) 0.dp
+                else AlertDialogDefaults.TonalElevation
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,11 +145,13 @@ fun ListDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        val (shape, containerColor) = meiDialogSurface()
         Surface(
             modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation
+            shape = shape,
+            color = containerColor,
+            tonalElevation = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) 0.dp
+                else AlertDialogDefaults.TonalElevation
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

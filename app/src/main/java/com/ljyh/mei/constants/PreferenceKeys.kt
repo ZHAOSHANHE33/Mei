@@ -58,6 +58,7 @@ val CoverStyleKey = stringPreferencesKey("coverStyle")
 val ThemeModeKey = stringPreferencesKey("appearance.themeMode")
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
 val LiquidGlassEnabledKey = booleanPreferencesKey("appearance.liquidGlass")
+val AppearanceModeKey = stringPreferencesKey("appearance.mode")
 val GlassOpacityKey = floatPreferencesKey("appearance.glass.opacity")
 val GlassBlurKey = floatPreferencesKey("appearance.glass.blur")
 val GlassRefractionKey = floatPreferencesKey("appearance.glass.refraction")
@@ -319,4 +320,16 @@ enum class PageTransitionSpeed(val label: String, val slideMillis: Int, val fade
     Fast("快速", 200, 120),
     Standard("标准", 300, 180),
     Relaxed("舒缓", 400, 240),
+}
+
+/**
+ * 全局外观模式：液态玻璃（现状风格）与 ColorOS 凝光（平行主题）二选一。
+ *
+ * - [LiquidGlass]：高透明折射玻璃 + Material 圆角，Mei 的传统观感。
+ * - [ColorOS]：ColorOS 17「凝光」审美——连续曲率（squircle）圆角、大半径低折射材质、
+ *   COUI 组件观感；与液态玻璃互斥，用户在设置里切换。
+ */
+enum class AppearanceMode(val label: String, val description: String) {
+    LiquidGlass("液态玻璃", "高透明折射玻璃与 Material 圆角"),
+    ColorOS("ColorOS 凝光", "连续曲率圆角与 ColorOS 材质观感"),
 }

@@ -31,6 +31,8 @@ import com.ljyh.mei.constants.PageTransitionSpeedKey
 import com.ljyh.mei.constants.PageTransitionStyle
 import com.ljyh.mei.constants.PageTransitionStyleKey
 import com.ljyh.mei.constants.ThemeColorKey
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.constants.AppearanceModeKey
 import com.ljyh.mei.constants.ThemeMode
 import com.ljyh.mei.constants.ThemeModeKey
 import com.ljyh.mei.data.model.domain.UserData
@@ -50,6 +52,7 @@ import com.ljyh.mei.ui.local.LocalUserData
 import com.ljyh.mei.ui.motion.PageNavigationMotion
 import com.ljyh.mei.ui.screen.main.library.LocalLibrarySearchState
 import com.ljyh.mei.ui.tablet.TabletApp
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.ui.theme.MusicTheme
 import com.ljyh.mei.ui.theme.ProvideMeiSystemBars
 import com.ljyh.mei.ui.theme.rememberPlayerThemeColor
@@ -75,6 +78,7 @@ fun MeiApp(
     }
     val themeMode by rememberEnumPreference(ThemeModeKey, ThemeMode.System)
     val darkTheme = themeMode.isDark(isSystemInDarkTheme())
+    val appearanceMode by rememberEnumPreference(AppearanceModeKey, AppearanceMode.LiquidGlass)
     val dynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
     val themeColor by rememberPreference(ThemeColorKey, defaultValue = DefaultThemeColor)
     val staticThemeColor = remember(themeColor) {
@@ -92,6 +96,7 @@ fun MeiApp(
     MusicTheme(
         seedColor = if (dynamicTheme) targetThemeColor else staticThemeColor,
         isDark = darkTheme,
+        appearanceMode = appearanceMode,
     ) {
         val appState = rememberMeiAppState(playerConnection, startInLibrary)
         val batteryAllowsGlass = rememberBatteryIntensiveFeaturesAllowed()
@@ -107,6 +112,7 @@ fun MeiApp(
             LocalLibrarySearchState provides appState.librarySearchState,
             LocalMeiGlassEnabled provides useGlass,
             LocalMeiGlassAppearance provides glassAppearance,
+            LocalMeiAppearanceMode provides appearanceMode,
         ) {
             ProvideMeiSystemBars(darkTheme) {
                 MeiAppLayout(appState, pageMotion)

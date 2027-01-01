@@ -27,6 +27,8 @@ import com.ljyh.mei.playback.source.CacheManager
 import com.ljyh.mei.playback.source.PodcastTrackRegistry
 import com.ljyh.mei.utils.image.ArtworkRequestInterceptor
 import com.ljyh.mei.utils.power.canUseBatteryIntensiveFeatures
+import com.itos.coui.Coui
+import com.itos.coui.material3.CouiMaterial3Style
 import com.ljyh.mei.utils.preferences.dataStore
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -53,6 +55,8 @@ class AppContext : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // ColorOS 凝光主题：初始化 COUI 与 Material 3 适配，让 COUI 组件跟随宿主 MaterialTheme。
+        Coui.initialize(defaultStyle = CouiMaterial3Style())
         // 恢复播客登记表：冷启动后仍要能认出历史播客，否则会被当成普通歌曲请求高音质。
         PodcastTrackRegistry.install(this)
         registerActivityLifecycleCallbacks(com.ljyh.mei.playback.usb.UsbAppVisibility)

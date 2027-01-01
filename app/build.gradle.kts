@@ -18,10 +18,10 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.ljyh.mei"
-        minSdk = 29
+        minSdk = 35
         targetSdk = 37
-        versionCode = 35
-        versionName = "3.0.5"
+        versionCode = 36
+        versionName = "3.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -196,6 +196,7 @@ dependencies {
     implementation(libs.haze.glass)
     implementation(libs.zxing.core)
     implementation(libs.zstd.jni)
+    implementation(libs.coui.material3)
 
 
 }

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MusicVideo
 import androidx.compose.material.icons.rounded.Palette
@@ -22,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.ljyh.mei.constants.DefaultThemeColor
 import com.ljyh.mei.constants.DynamicThemeKey
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.constants.AppearanceModeKey
 import com.ljyh.mei.constants.LiquidGlassEnabledKey
 import com.ljyh.mei.constants.ThemeColorKey
 import com.ljyh.mei.constants.ThemeMode
@@ -58,6 +61,10 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
     val navController = LocalNavController.current
     val (glassEnabled, onGlassEnabledChange) = rememberPreference(LiquidGlassEnabledKey, defaultValue = true)
 
+    val (appearanceMode, onAppearanceModeChange) = rememberEnumPreference(
+        AppearanceModeKey, AppearanceMode.LiquidGlass,
+    )
+
     val (themeMode, onThemeModeChange) = rememberEnumPreference(ThemeModeKey, ThemeMode.System)
     val (dynamicTheme, onDynamicThemeChange) = rememberPreference(
         DynamicThemeKey,
@@ -81,9 +88,18 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
                 valueText = { it.label },
                 onValueSelected = onThemeModeChange,
             )
+            EnumListPreference(
+                title = { Text("主题风格") },
+                icon = { Icon(Icons.Rounded.Style, null) },
+                selectedValue = appearanceMode,
+                onValueSelected = onAppearanceModeChange,
+                valueText = { it.label },
+            )
             SwitchPreference(
                 title = { Text("液态玻璃") },
-                description = "导航、搜索与播放控件使用玻璃材质；关闭后使用实色外观",
+                description = if (appearanceMode == AppearanceMode.ColorOS)
+                    "凝光模式下仅影响悬浮控件的玻璃质感" else
+                    "导航、搜索与播放控件使用玻璃材质；关闭后使用实色外观",
                 icon = { Icon(Icons.Rounded.BlurOn, contentDescription = null) },
                 checked = glassEnabled,
                 onCheckedChange = onGlassEnabledChange,

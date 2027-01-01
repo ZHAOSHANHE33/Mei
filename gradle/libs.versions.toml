@@ -1,6 +1,7 @@
 [versions]
 kotlinMetadataJvm = "2.3.21"
 zstdJni = "1.6.0-1"
+coui = "17.0.3"
 quickjs = "1.0.18"
 robolectric = "4.18.1"
 agp = "9.2.0"
@@ -66,6 +67,7 @@ androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomCompiler" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "workRuntimeKtx" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
+coui-material3 = { module = "io.github.itoseo:coui-material3", version.ref = "coui" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
