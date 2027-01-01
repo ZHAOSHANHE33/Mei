@@ -15,7 +15,7 @@ val meiAbiSplits = providers.gradleProperty("meiAbiSplits")
 
 android {
     namespace = "com.ljyh.mei"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.ljyh.mei"
         minSdk = 29
