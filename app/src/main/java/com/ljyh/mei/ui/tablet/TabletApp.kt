@@ -172,14 +172,19 @@ internal fun TabletApp(appState: MeiAppState, pageMotion: PageNavigationMotion) 
                     }
                 },
             ) { padding ->
-                MeiAppPages(
-                    appState = appState,
-                    pageMotion = pageMotion,
-                    scrollBehavior = topBarScroll,
-                    pages = TabletPageContent,
-                    modifier = Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(pageHaze) else Modifier)
-                        .then(if (couiBackdrop != null) Modifier.couiBackdrop(couiBackdrop) else Modifier),
-                )
+                // TabletAppPages 同为采样源：子树内玻璃浮层回退 Haze/实色。
+                CompositionLocalProvider(
+                    com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled provides true,
+                ) {
+                    MeiAppPages(
+                        appState = appState,
+                        pageMotion = pageMotion,
+                        scrollBehavior = topBarScroll,
+                        pages = TabletPageContent,
+                        modifier = Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(pageHaze) else Modifier)
+                            .then(if (couiBackdrop != null) Modifier.couiBackdrop(couiBackdrop) else Modifier),
+                    )
+                }
                 BottomSearchOverlay(
                     active = searchActive,
                     librarySearch = librarySearch,

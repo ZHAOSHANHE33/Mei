@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -39,7 +40,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import com.ljyh.mei.utils.log.CrashExporter
 import com.ljyh.mei.ui.component.glass.LocalMeiPageScroll
 import com.ljyh.mei.ui.component.glass.LocalMeiPageTitlePlacement
 import com.ljyh.mei.ui.component.glass.MeiPageTitlePlacement
@@ -56,6 +60,7 @@ import com.ljyh.mei.ui.theme.MeiCategoryIcon
 @Composable
 fun SettingScreen(scrollBehavior: TopAppBarScrollBehavior) {
     val navController = LocalNavController.current
+    val context = LocalContext.current
     val landscape = LocalPhoneLandscape.current
     val placement = if (landscape) MeiPageTitlePlacement.Inline else LocalMeiPageTitlePlacement.current
     CompositionLocalProvider(LocalMeiPageTitlePlacement provides placement) {
@@ -120,6 +125,17 @@ internal fun SettingsCategories(selectedRoute: String? = null, compact: Boolean 
                 SettingsDivider()
                 SettingRow(Screen.Update.route, "检查更新", "从 GitHub 下载并安装新版本", Icons.Rounded.SystemUpdate, MeiCategory.About) {
                     onSelect(Screen.Update)
+                }
+                SettingsDivider()
+                // 纯 IO 动作入口：把私有目录崩溃日志复制到公共下载目录，不依赖日志页。
+                SettingRow(Screen.About.route, "导出崩溃日志", "闪退记录复制到 下载/MeiCrash，可发给开发者", Icons.Rounded.BugReport, MeiCategory.About) {
+                    CrashExporter.manualExport(context) { count ->
+                        Toast.makeText(
+                            context,
+                            if (count > 0) "已导出 $count 份崩溃日志到 下载/MeiCrash/" else "暂无崩溃日志",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
                 SettingsDivider()
                 SettingRow(Screen.About.route, "关于 NetMusic", null, Icons.Rounded.Info, MeiCategory.About) {

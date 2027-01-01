@@ -295,16 +295,22 @@ internal fun PhoneApp(appState: MeiAppState, pageMotion: PageNavigationMotion) {
                         CompositionLocalProvider(
                             LocalPageStartInset provides if (sideBar) PhoneSideBarWidth else 0.dp,
                         ) {
-                            MeiAppPages(
-                                appState = appState,
-                                pageMotion = pageMotion,
-                                scrollBehavior = topAppBarScrollBehavior,
-                                pages = pages,
-                                modifier = Modifier.fillMaxSize()
-                                    .then(if (useGlass) Modifier.hazeSource(pageHazeState) else Modifier)
-                                    .then(if (couiBackdrop != null) Modifier.couiBackdrop(couiBackdrop) else Modifier)
-                                    .background(MaterialTheme.colorScheme.background),
-                            )
+                            // MeiAppPages 是 couiBackdrop 的采样源：其子树内的玻璃浮层
+                            // 必须回退 Haze/实色（消费者在采样树内会让厂商 shader 崩溃）。
+                            CompositionLocalProvider(
+                                com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled provides true,
+                            ) {
+                                MeiAppPages(
+                                    appState = appState,
+                                    pageMotion = pageMotion,
+                                    scrollBehavior = topAppBarScrollBehavior,
+                                    pages = pages,
+                                    modifier = Modifier.fillMaxSize()
+                                        .then(if (useGlass) Modifier.hazeSource(pageHazeState) else Modifier)
+                                        .then(if (couiBackdrop != null) Modifier.couiBackdrop(couiBackdrop) else Modifier)
+                                        .background(MaterialTheme.colorScheme.background),
+                                )
+                            }
                             BottomSearchOverlay(
                                 active = searchActive,
                                 hazeState = searchHazeState,

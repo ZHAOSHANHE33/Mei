@@ -55,6 +55,28 @@ object CrashExporter {
         }
     }
 
+    /** 设置页手动导出：忽略已导出标记，把全部崩溃日志重新复制一份（重复文件由系统自动重命名）。 */
+    fun manualExport(context: Context, onDone: (Int) -> Unit) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            val dir = File(appContext.filesDir, CRASH_DIR)
+            var exported = 0
+            val files = dir.listFiles()?.filter { it.isFile } ?: emptyList()
+            for (file in files) {
+                try {
+                    if (writeToDownloads(appContext, file) != null) {
+                        prefs.edit().putBoolean(file.name, true).apply()
+                        exported++
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("CrashExporter", "manual export failed for ${file.name}", e)
+                }
+            }
+            withContext(Dispatchers.Main) { onDone(exported) }
+        }
+    }
+
     private fun writeToDownloads(context: Context, file: File): android.net.Uri? {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)

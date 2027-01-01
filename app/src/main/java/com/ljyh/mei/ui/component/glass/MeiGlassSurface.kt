@@ -44,6 +44,13 @@ val LocalMeiGlassEnabled = staticCompositionLocalOf { false }
  * 这里用自己的桥接 local 在根部提供，MeiGlassSurface 显式传给 couiGlassPanel。
  */
 val LocalMeiCouiBackdrop = staticCompositionLocalOf<CouiBackdrop?> { null }
+/**
+ * COUI 规定玻璃面板（backdrop 消费者）不得位于采样源子树内（"该子树不得采样自身"），
+ * 违反时厂商 shader 渲染管线直接崩溃。页面内容根节点（MeiAppPages/TabletAppPages）
+ * 是 couiBackdrop 的采样源，其内部的玻璃浮层必须标记并回退 Haze/实色；
+ * 底栏、迷你播放条、搜索浮层在采样源之外，可安全使用 COUI 凝光。
+ */
+val LocalMeiInsideCouiSampled = staticCompositionLocalOf { false }
 /** Artwork pages may provide a verified foreground independent of the app's theme mode. */
 val LocalMeiChromeContentColor = staticCompositionLocalOf<Color?> { null }
 
@@ -98,7 +105,8 @@ fun MeiGlassSurface(
         null
     }
     val couiLive = LocalMeiAppearanceMode.current == AppearanceMode.ColorOS &&
-        couiBackdrop != null && couiRenderer != null
+        couiBackdrop != null && couiRenderer != null &&
+        !LocalMeiInsideCouiSampled.current
     android.util.Log.d(
         "MeiGlass",
         "surface path=${if (couiLive) "coui" else "legacy"} mode=${LocalMeiAppearanceMode.current} " +
