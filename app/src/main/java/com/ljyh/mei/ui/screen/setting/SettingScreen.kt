@@ -79,6 +79,7 @@ fun SettingScreen(scrollBehavior: TopAppBarScrollBehavior) {
 
 @Composable
 internal fun SettingsCategories(selectedRoute: String? = null, compact: Boolean = false, onSelect: (Screen) -> Unit) {
+    val context = LocalContext.current
     CompositionLocalProvider(
         LocalSelectedSettingsRoute provides selectedRoute,
         LocalCompactSettingsCategories provides compact,
@@ -128,7 +129,7 @@ internal fun SettingsCategories(selectedRoute: String? = null, compact: Boolean 
                 }
                 SettingsDivider()
                 // 纯 IO 动作入口：把私有目录崩溃日志复制到公共下载目录，不依赖日志页。
-                SettingRow(Screen.About.route, "导出崩溃日志", "闪退记录复制到 下载/MeiCrash，可发给开发者", Icons.Rounded.BugReport, MeiCategory.About) {
+                SettingRow("crash_export", "导出崩溃日志", "闪退记录复制到 下载/MeiCrash，可发给开发者", Icons.Rounded.BugReport, MeiCategory.About) {
                     CrashExporter.manualExport(context) { count ->
                         Toast.makeText(
                             context,
