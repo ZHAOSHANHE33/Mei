@@ -76,25 +76,21 @@ jobs:
           echo "app/debug.keystore installed:"
           sha256sum app/debug.keystore
 
-      - name: Build arm64 and x86_64 debug APKs
-        run: bash ./gradlew --no-daemon -PmeiAbiSplits=true :app:assembleDebug
+      - name: Build arm64 debug APK
+        run: bash ./gradlew --no-daemon -PmeiAbiSplits=true -PmeiArm64Only=true :app:assembleDebug
 
       - name: Verify and prepare debug APKs
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
         run: |
-          mkdir -p build-artifacts/arm64 build-artifacts/x86_64
+          mkdir -p build-artifacts/arm64
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           count=0
           for apk in app/build/outputs/apk/debug/*.apk; do
             [ -f "$apk" ] || continue
             "$apksigner" verify "$apk"
             name=$(basename "$apk")
-            case "$name" in
-              *arm64*) cp "$apk" "build-artifacts/arm64/${ARTIFACT_NAME}_${name}" ;;
-              *x86_64*) cp "$apk" "build-artifacts/x86_64/${ARTIFACT_NAME}_${name}" ;;
-              *) cp "$apk" "build-artifacts/${ARTIFACT_NAME}_${name}" ;;
-            esac
+            cp "$apk" "build-artifacts/arm64/${ARTIFACT_NAME}_${name}"
             echo "Prepared ${name}"
             count=$((count+1))
           done
@@ -106,13 +102,5 @@ jobs:
         with:
           name: ${{ steps.metadata.outputs.name }}_arm64
           path: build-artifacts/arm64/*
-          if-no-files-found: error
-          retention-days: 14
-
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('build-artifacts/x86_64/*.apk') != ''
-        with:
-          name: ${{ steps.metadata.outputs.name }}_x86_64
-          path: build-artifacts/x86_64/*
           if-no-files-found: error
           retention-days: 14

@@ -13,6 +13,11 @@ val meiAbiSplits = providers.gradleProperty("meiAbiSplits")
     .map { it.toBooleanStrict() }
     .getOrElse(false)
 
+// CI 提速开关：只编 arm64-v8a（真机分发场景不需要 x86_64）。
+val meiArm64Only = providers.gradleProperty("meiArm64Only")
+    .map { it.toBooleanStrict() }
+    .getOrElse(false)
+
 android {
     namespace = "com.ljyh.mei"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -30,7 +35,11 @@ android {
         abi {
             isEnable = meiAbiSplits
             reset()
-            include("arm64-v8a", "x86_64")
+            if (meiArm64Only) {
+                include("arm64-v8a")
+            } else {
+                include("arm64-v8a", "x86_64")
+            }
             isUniversalApk = false
         }
     }
