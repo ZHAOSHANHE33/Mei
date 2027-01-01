@@ -1,3 +1,4 @@
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 package com.ljyh.mei.ui.screen.setting
 
 import android.widget.Toast
@@ -119,7 +120,7 @@ fun MusicFreePluginsScreen(viewModel: MusicFreePluginsViewModel = hiltViewModel(
                         Text(listOf(plugin.version, plugin.author).filter { it.isNotBlank() }.joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = plugin.enabled, onCheckedChange = { viewModel.enable(plugin.id, it) }, enabled = !busy,
+                    MeiSwitch(checked = plugin.enabled, onCheckedChange = { viewModel.enable(plugin.id, it) }, enabled = !busy,
                         modifier = Modifier.semantics { contentDescription = plugin.name + "，启用音源" })
                 }
                 Text(listOfNotNull("搜索".takeIf { plugin.canSearch }, "播放解析".takeIf { plugin.canResolve }).joinToString(" · "),

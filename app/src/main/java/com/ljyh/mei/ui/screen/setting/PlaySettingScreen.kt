@@ -139,6 +139,7 @@ fun PlaySettingScreen(
             PreferenceSection("音质") {
                 EnumListPreference(
                     title = { Text("音乐质量") },
+                    titleText = "音乐质量",
                     icon = { Icon(Icons.Rounded.HighQuality, null) },
                     selectedValue = musicQuality,
                     onValueSelected = onMusicQualityChange,
@@ -164,6 +165,7 @@ fun PlaySettingScreen(
                 if (transitionEnabled && !usbExclusive) {
                     EnumListPreference(
                         title = { Text("过渡方式") },
+                        titleText = "过渡方式",
                         icon = { Icon(Icons.Rounded.GraphicEq, null) },
                         selectedValue = transitionMode,
                         valueText = { if (it == SmartTransitionMode.Smart) "智能过渡" else "固定时长淡化" },

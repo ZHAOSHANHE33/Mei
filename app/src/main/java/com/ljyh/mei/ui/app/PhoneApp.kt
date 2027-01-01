@@ -54,6 +54,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.ljyh.mei.constants.AlwaysExpandMiniPlayerKey
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.constants.AppBarHeight
 import com.ljyh.mei.ui.component.navigation.AppBottomNavigationBar
 import com.ljyh.mei.ui.component.navigation.compactPlayerVerticalDrop
@@ -66,6 +68,10 @@ import com.ljyh.mei.ui.motion.PlayerMotionSpec
 import com.ljyh.mei.ui.motion.PageNavigationMotion
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.ui.screen.search.SearchType
+import android.os.Build
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
 import com.ljyh.mei.ui.component.glass.LocalMeiGlassEnabled
 import com.ljyh.mei.ui.component.glass.LocalMeiHazeState
 import com.ljyh.mei.ui.component.layout.LocalPageStartInset
@@ -85,6 +91,10 @@ internal fun PhoneApp(appState: MeiAppState, pageMotion: PageNavigationMotion) {
     val playerConnection = appState.playerConnection
     val searchActive = appState.searchActive
     val useGlass = LocalMeiGlassEnabled.current
+    // ColorOS 凝光：记录页面正文为 COUI 玻璃面板的采样源（浮层位于 Scaffold 独立栏位，天然排除自身）。
+    val couiBackdrop = if (useGlass && Build.VERSION.SDK_INT >= 34 &&
+        LocalMeiAppearanceMode.current == AppearanceMode.ColorOS
+    ) rememberCouiBackdrop() else null
     val alwaysExpandMiniPlayer by rememberPreference(AlwaysExpandMiniPlayerKey, false)
     BoxWithConstraints(
         modifier = Modifier
@@ -209,6 +219,7 @@ internal fun PhoneApp(appState: MeiAppState, pageMotion: PageNavigationMotion) {
         SyncPlayerSheetVisibility(playerConnection, playerBottomSheetState)
         CompositionLocalProvider(
             LocalMeiHazeState provides pageHazeState,
+            LocalMeiCouiBackdrop provides couiBackdrop,
         ) {
             Scaffold(
                 // One owner resizes the search viewport and consumes IME insets for its children.
@@ -289,6 +300,7 @@ internal fun PhoneApp(appState: MeiAppState, pageMotion: PageNavigationMotion) {
                                 pages = pages,
                                 modifier = Modifier.fillMaxSize()
                                     .then(if (useGlass) Modifier.hazeSource(pageHazeState) else Modifier)
+                                    .then(if (couiBackdrop != null) Modifier.couiBackdrop(couiBackdrop) else Modifier)
                                     .background(MaterialTheme.colorScheme.background),
                             )
                             BottomSearchOverlay(

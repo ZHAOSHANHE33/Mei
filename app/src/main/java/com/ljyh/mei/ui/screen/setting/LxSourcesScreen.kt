@@ -1,3 +1,4 @@
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 package com.ljyh.mei.ui.screen.setting
 
 import com.ljyh.mei.ui.component.glass.MeiTopAppBar
@@ -161,7 +162,7 @@ fun LxSourcesScreen(scrollBehavior: TopAppBarScrollBehavior, viewModel: LxSource
                                 val detail = listOf(script.version, script.author).filter { it.isNotBlank() }.joinToString(" · ")
                                 if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                            Switch(checked = script.enabled, onCheckedChange = { viewModel.enable(script.id, it) }, enabled = !busy,
+                            MeiSwitch(checked = script.enabled, onCheckedChange = { viewModel.enable(script.id, it) }, enabled = !busy,
                                 modifier = Modifier.semanticsLabel("启用 ${script.name}"))
                         }
                         Text(if (!script.enabled) "已停用" else statuses[script.id] ?: "已启用 · ${script.sources.keys.joinToString(" / ") { sourceDisplayName(it) }}",

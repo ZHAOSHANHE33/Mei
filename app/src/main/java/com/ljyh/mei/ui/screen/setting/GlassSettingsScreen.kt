@@ -22,7 +22,7 @@ import androidx.compose.material.icons.rounded.Recommend
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -173,7 +173,7 @@ private fun GlassAdjustment(
 ) {
     PreferenceEntry(title = { Text(title) }, description = description, isEnabled = enabled, content = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Slider(
+            MeiSlider(
                 value = value,
                 onValueChange = onChange,
                 onValueChangeFinished = onFinished,

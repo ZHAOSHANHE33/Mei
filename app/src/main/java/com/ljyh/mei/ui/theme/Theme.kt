@@ -65,6 +65,13 @@ class SquircleShape private constructor(
     /** 胶囊/圆形的连续曲率版本：[percent] 通常为 50（短边一半）。 */
     constructor(percentRadius: Int) : this(SquircleRadius.Percent(percentRadius), 0.55f)
 
+    /** 供 COUI CouiShape 转换使用：固定半径直接给出；百分比规格返回超大半径（由消费方钳制为胶囊）。 */
+    val cornerRadiusDp: Dp
+        get() = when (val spec = radiusSpec) {
+            is SquircleRadius.Fixed -> spec.value
+            is SquircleRadius.Percent -> 1000.dp
+        }
+
     override fun createOutline(
         size: Size,
         topStart: Float,

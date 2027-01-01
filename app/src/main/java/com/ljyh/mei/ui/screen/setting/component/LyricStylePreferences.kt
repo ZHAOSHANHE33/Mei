@@ -47,6 +47,7 @@ internal fun LyricStylePreferences() {
         )
         EnumListPreference(
             title = { Text("主歌词字体大小") },
+            titleText = "主歌词字体大小",
             icon = { Icon(Icons.Rounded.FormatSize, null) },
             selectedValue = mainSize,
             onValueSelected = onMainSize,
@@ -76,6 +77,7 @@ internal fun LyricStylePreferences() {
         )
         EnumListPreference(
             title = { Text("翻译歌词字体大小") },
+            titleText = "翻译歌词字体大小",
             icon = { Icon(Icons.Rounded.FormatSize, null) },
             selectedValue = translationSize,
             onValueSelected = onTranslationSize,
@@ -99,6 +101,7 @@ internal fun LyricStylePreferences() {
         )
         EnumListPreference(
             title = { Text("音译歌词字体大小") },
+            titleText = "音译歌词字体大小",
             icon = { Icon(Icons.Rounded.FormatSize, null) },
             selectedValue = phoneticSize,
             onValueSelected = onPhoneticSize,

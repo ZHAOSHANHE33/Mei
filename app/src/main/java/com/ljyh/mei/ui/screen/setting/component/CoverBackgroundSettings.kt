@@ -17,7 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
+import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -248,7 +248,7 @@ private fun ThresholdSlider(
             TextButton(onClick = { showInput = true }) { Text(display(draft), maxLines = 1) }
         }
         Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(
+        MeiSlider(
             value = draft,
             onValueChange = { draft = it },
             onValueChangeFinished = { onChange(draft) },

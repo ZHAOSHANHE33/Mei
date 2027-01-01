@@ -38,7 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.currentBackStackEntryAsState
+import android.os.Build
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.ljyh.mei.constants.AppBarHeight
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.ui.app.BottomSearchOverlay
 import com.ljyh.mei.ui.app.MeiAppPages
 import com.ljyh.mei.ui.app.MeiAppState
@@ -76,6 +82,10 @@ internal fun TabletApp(appState: MeiAppState, pageMotion: PageNavigationMotion) 
     val pageHaze = rememberHazeState()
     val searchHaze = rememberHazeState()
     val glass = LocalMeiGlassEnabled.current
+    // ColorOS 凝光：记录页面正文为 COUI 玻璃面板的采样源（浮层位于 Scaffold 独立栏位，天然排除自身）。
+    val couiBackdrop = if (glass && Build.VERSION.SDK_INT >= 34 &&
+        LocalMeiAppearanceMode.current == AppearanceMode.ColorOS
+    ) rememberCouiBackdrop() else null
     val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
     val submit: (String, Int) -> Unit = { query, type ->
         if (!librarySearch) appState.submitSearch(query, type)
@@ -110,6 +120,7 @@ internal fun TabletApp(appState: MeiAppState, pageMotion: PageNavigationMotion) 
         CompositionLocalProvider(
             LocalPlayerAwareWindowInsets provides contentInsets,
             LocalMeiHazeState provides pageHaze,
+            LocalMeiCouiBackdrop provides couiBackdrop,
         ) {
             Scaffold(
                 modifier = Modifier.fillMaxSize()
@@ -166,7 +177,8 @@ internal fun TabletApp(appState: MeiAppState, pageMotion: PageNavigationMotion) 
                     pageMotion = pageMotion,
                     scrollBehavior = topBarScroll,
                     pages = TabletPageContent,
-                    modifier = Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(pageHaze) else Modifier),
+                    modifier = Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(pageHaze) else Modifier)
+                        .then(if (couiBackdrop != null) Modifier.couiBackdrop(couiBackdrop) else Modifier),
                 )
                 BottomSearchOverlay(
                     active = searchActive,

@@ -20,7 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
+import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,7 +91,7 @@ internal fun LyricStyleSheet() {
                     onClick = { onSizeChange(sizes[size.ordinal - 1]) },
                     enabled = size.ordinal > 0,
                 ) { Icon(Icons.Rounded.Remove, "减小字号") }
-                Slider(
+                MeiSlider(
                     value = size.ordinal.toFloat(),
                     onValueChange = { index -> onSizeChange(sizes[index.roundToInt().coerceIn(sizes.indices)]) },
                     valueRange = 0f..sizes.lastIndex.toFloat(),

@@ -33,8 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import com.ljyh.mei.ui.component.coui.MeiSlider
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -435,7 +435,7 @@ fun EqualizerSettingScreen(scrollBehavior: TopAppBarScrollBehavior) {
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                             }
-                            Slider(
+                            MeiSlider(
                                 value = autoEqIntensity.toFloat(),
                                 onValueChange = { autoEqIntensity = it.roundToInt() },
                                 onValueChangeFinished = {
@@ -583,7 +583,7 @@ fun EqualizerSettingScreen(scrollBehavior: TopAppBarScrollBehavior) {
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("批量增益", style = MaterialTheme.typography.bodySmall)
-                                Slider(
+                                MeiSlider(
                                     value = bulkGain,
                                     onValueChange = { value ->
                                         bulkGain = value
@@ -830,7 +830,7 @@ private fun FilterCard(
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-                Switch(
+                MeiSwitch(
                     checked = filter.enabled, onCheckedChange = onEnabledChange,
                     modifier = Modifier.semantics { contentDescription = "滤波器 $number 开关" })
             }
@@ -913,7 +913,7 @@ private fun ParameterSlider(
         ((log10(value.coerceAtLeast(20f)) - log10(range.start)) /
                 (log10(range.endInclusive) - log10(range.start))).coerceIn(0f, 1f)
     } else value.coerceIn(range.start, range.endInclusive)
-    Slider(
+    MeiSlider(
         value = position,
         onValueChange = { raw ->
             val actual = if (logScale) 10f.pow(

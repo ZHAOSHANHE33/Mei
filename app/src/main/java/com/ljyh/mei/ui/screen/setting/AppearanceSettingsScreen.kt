@@ -83,6 +83,7 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
         PreferenceSection("主题与材质") {
             EnumListPreference(
                 title = { Text("主题模式") },
+                titleText = "主题模式",
                 icon = { Icon(Icons.Rounded.Contrast, null) },
                 selectedValue = themeMode,
                 valueText = { it.label },
@@ -90,6 +91,7 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
             )
             EnumListPreference(
                 title = { Text("主题风格") },
+                titleText = "主题风格",
                 icon = { Icon(Icons.Rounded.Style, null) },
                 selectedValue = appearanceMode,
                 onValueSelected = onAppearanceModeChange,

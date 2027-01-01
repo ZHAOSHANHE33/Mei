@@ -33,6 +33,7 @@ internal fun AnimationSettingsScreen() {
         PreferenceSection("页面动画") {
             EnumListPreference(
                 title = { Text("切换样式") },
+                titleText = "切换样式",
                 icon = { Icon(Icons.Rounded.SwapHoriz, null) },
                 selectedValue = pageTransitionStyle,
                 onValueSelected = onPageTransitionStyleChange,
@@ -40,6 +41,7 @@ internal fun AnimationSettingsScreen() {
             )
             EnumListPreference(
                 title = { Text("动画速度") },
+                titleText = "动画速度",
                 icon = { Icon(Icons.Rounded.Speed, null) },
                 selectedValue = pageTransitionSpeed,
                 onValueSelected = onPageTransitionSpeedChange,
@@ -50,6 +52,7 @@ internal fun AnimationSettingsScreen() {
         PreferenceSection("播放器") {
             EnumListPreference(
                 title = { Text("播放器面板切换动画") },
+                titleText = "播放器面板切换动画",
                 icon = { Icon(Icons.Rounded.SwapHoriz, null) },
                 selectedValue = tabletAnimStyle,
                 onValueSelected = onTabletAnimStyleChange,

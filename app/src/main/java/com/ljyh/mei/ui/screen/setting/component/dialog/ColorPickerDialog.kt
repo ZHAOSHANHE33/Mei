@@ -26,7 +26,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -183,7 +183,7 @@ private fun HsvSlider(
                 Modifier.fillMaxWidth().height(12.dp)
                     .background(Brush.horizontalGradient(gradient), CircleShape),
             )
-            Slider(
+            MeiSlider(
                 value = value,
                 onValueChange = onValueChange,
                 valueRange = range,

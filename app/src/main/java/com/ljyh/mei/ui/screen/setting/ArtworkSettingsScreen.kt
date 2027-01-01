@@ -60,6 +60,7 @@ internal fun ArtworkSettingsScreen() {
 
             EnumListPreference(
                 title = { Text("歌单封面样式") },
+                titleText = "歌单封面样式",
                 icon = { Icon(Icons.Rounded.Image, null) },
                 selectedValue = playlistStyle,
                 onValueSelected = onPlaylistStyleChange,
@@ -82,6 +83,7 @@ internal fun ArtworkSettingsScreen() {
         PreferenceSection("专辑") {
             EnumListPreference(
                 title = { Text("专辑封面展示") },
+                titleText = "专辑封面展示",
                 icon = { Icon(Icons.Rounded.Image, null) },
                 selectedValue = albumArtworkPreferences.value.mode,
                 onValueSelected = albumArtworkPreferences.onModeChange,
@@ -90,6 +92,7 @@ internal fun ArtworkSettingsScreen() {
             if (albumArtworkPreferences.value.mode == AlbumArtworkMode.Model) {
                 EnumListPreference(
                     title = { Text("年代模型样式") },
+                    titleText = "年代模型样式",
                     icon = { Icon(Icons.Rounded.Image, null) },
                     selectedValue = albumArtworkPreferences.value.model,
                     onValueSelected = albumArtworkPreferences.onModelChange,

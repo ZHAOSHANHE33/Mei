@@ -27,7 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -240,7 +240,7 @@ fun SleepTimerSheet(
                     enabled = selectedMinutes > minimumMinutes,
                     modifier = Modifier.size(48.dp),
                 ) { Icon(Icons.Rounded.Remove, contentDescription = "减少 1 分钟") }
-                Slider(
+                MeiSlider(
                     value = selectedMinutes.toFloat(),
                     onValueChange = { setMinutes(it.roundToInt()) },
                     valueRange = minimumMinutes.toFloat()..240f,

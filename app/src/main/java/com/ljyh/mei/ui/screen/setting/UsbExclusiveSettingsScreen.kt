@@ -26,7 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
+import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -213,7 +213,7 @@ private fun UsbBufferSlider(title: String, value: Int, range: IntRange, descript
     LaunchedEffect(value) { draft = value.toFloat() }
     PreferenceEntry(title = { Text(title) }, description = description, content = {
         Text("${draft.roundToInt()} ms", color = MaterialTheme.colorScheme.primary)
-        Slider(value = draft, onValueChange = { draft = (it.roundToInt() / 50 * 50).toFloat() },
+        MeiSlider(value = draft, onValueChange = { draft = (it.roundToInt() / 50 * 50).toFloat() },
             onValueChangeFinished = { onCommit(draft.roundToInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = (range.last - range.first) / 50 - 1,

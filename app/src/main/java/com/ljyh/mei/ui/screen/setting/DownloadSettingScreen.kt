@@ -87,6 +87,7 @@ fun DownloadSettingScreen(
 
                 EnumListPreference(
                     title = { Text("下载音质") },
+                    titleText = "下载音质",
                     icon = { Icon(Icons.Rounded.HighQuality, null) },
                     selectedValue = downloadQuality,
                     onValueSelected = onDownloadQualityChange,

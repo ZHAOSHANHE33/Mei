@@ -1,3 +1,4 @@
+import com.ljyh.mei.ui.component.coui.MeiRadioButton
 package com.ljyh.mei.ui.screen.album
 
 import androidx.compose.foundation.layout.*
@@ -79,7 +80,7 @@ internal fun AlbumDetailMoreButton(
                             actions.onArtworkModeChange(mode)
                             if (mode != AlbumArtworkMode.Model) chooseArtwork = false
                         }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(state.artworkMode == mode, onClick = null)
+                        MeiRadioButton(state.artworkMode == mode, onClick = null)
                         Text(mode.label, Modifier.padding(start = 12.dp))
                     }
                     if (mode == AlbumArtworkMode.Model && state.artworkMode == AlbumArtworkMode.Model) {
@@ -89,7 +90,7 @@ internal fun AlbumDetailMoreButton(
                                     .selectable(state.modelMode == model, role = Role.RadioButton) {
                                         actions.onModelModeChange(model); chooseArtwork = false
                                     }, verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(state.modelMode == model, onClick = null)
+                                    MeiRadioButton(state.modelMode == model, onClick = null)
                                     Text(model.label, Modifier.padding(start = 12.dp))
                                 }
                             }

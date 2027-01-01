@@ -29,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -258,7 +258,7 @@ fun AboutScreen() {
                         headlineContent = { Text("开发者模式", style = MaterialTheme.typography.bodyLarge) },
                         supportingContent = { Text("关闭后隐藏开发者调试区域", style = MaterialTheme.typography.bodySmall) },
                         trailingContent = {
-                            Switch(checked = true, onCheckedChange = onDevModeChange)
+                            MeiSwitch(checked = true, onCheckedChange = onDevModeChange)
                         },
                         colors = ListItemDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

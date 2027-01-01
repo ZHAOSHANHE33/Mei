@@ -68,6 +68,7 @@ internal fun PlayerAppearanceSettingsScreen() {
             )
             EnumListPreference(
                 title = { Text("进度条样式") },
+                titleText = "进度条样式",
                 icon = { Icon(Icons.Rounded.LinearScale, null) },
                 selectedValue = progressBarStyle,
                 onValueSelected = onProgressBarStyleChange,

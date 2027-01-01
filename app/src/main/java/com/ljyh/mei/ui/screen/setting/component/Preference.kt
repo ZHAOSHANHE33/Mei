@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,11 +37,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.component.coui.MeiSwitch
 import com.ljyh.mei.ui.component.dialog.ListDialog
 import com.ljyh.mei.ui.component.dialog.TextFieldDialog
 import com.ljyh.mei.ui.component.glass.LocalMeiPageTitlePlacement
 import com.ljyh.mei.ui.component.glass.MeiPageTitlePlacement
 import com.ljyh.mei.ui.component.layout.meiPageGutter
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
+import com.itos.coui.dialog.CouiSingleChoiceDialog
+import com.itos.coui.dialog.CouiSingleChoiceItem
 
 private val LocalPreferenceSegmentColor = compositionLocalOf<Color?> { null }
 
@@ -179,14 +183,31 @@ fun <T> ListPreference(
     valueText: @Composable (T) -> String,
     onValueSelected: (T) -> Unit,
     isEnabled: Boolean = true,
+    titleText: String? = null,
 ) {
     var showDialog by remember {
         mutableStateOf(false)
     }
     if (showDialog) {
-        ListDialog(
-            onDismiss = { showDialog = false }
-        ) {
+        if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS && titleText != null) {
+            // ColorOS 凝光：原生底部单选弹层（凝光材质 + 底部锚定）。
+            val couiItems: List<CouiSingleChoiceItem<Any>> =
+                values.map { CouiSingleChoiceItem(it as Any, valueText(it)) }
+            CouiSingleChoiceDialog(
+                visible = true,
+                title = titleText,
+                items = couiItems,
+                selectedValue = selectedValue as? Any,
+                onItemSelected = {
+                    showDialog = false
+                    onValueSelected(it as T)
+                },
+                onDismissRequest = { showDialog = false },
+            )
+        } else {
+            ListDialog(
+                onDismiss = { showDialog = false }
+            ) {
             items(values) { value ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -210,6 +231,7 @@ fun <T> ListPreference(
                     )
                 }
             }
+            }
         }
     }
 
@@ -232,6 +254,7 @@ inline fun <reified T : Enum<T>> EnumListPreference(
     noinline valueText: @Composable (T) -> String,
     noinline onValueSelected: (T) -> Unit,
     isEnabled: Boolean = true,
+    titleText: String? = null,
 ) {
     ListPreference(
         modifier = modifier,
@@ -241,7 +264,8 @@ inline fun <reified T : Enum<T>> EnumListPreference(
         values = enumValues<T>().toList(),
         valueText = valueText,
         onValueSelected = onValueSelected,
-        isEnabled = isEnabled
+        isEnabled = isEnabled,
+        titleText = titleText,
     )
 }
 
@@ -261,7 +285,7 @@ fun SwitchPreference(
         description = description,
         icon = icon,
         trailingContent = {
-            Switch(
+            MeiSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = isEnabled,

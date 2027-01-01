@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.AbsoluteCornerSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.effect.CouiFloatingRenderer
+import com.itos.coui.effect.couiGlassPanel
+import com.itos.coui.shape.CouiShape
 import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.ui.theme.SquircleShape
@@ -34,6 +39,12 @@ import dev.chrisbanes.haze.glass.hazeGlass
 
 val LocalMeiHazeState = staticCompositionLocalOf<HazeState?> { null }
 val LocalMeiGlassEnabled = staticCompositionLocalOf { false }
+
+/**
+ * COUI 玻璃面板的页面正文采样源。COUI 自带的 LocalCouiBackdrop 是 internal 的，
+ * 这里用自己的桥接 local 在根部提供，MeiGlassSurface 显式传给 couiGlassPanel。
+ */
+val LocalMeiCouiBackdrop = staticCompositionLocalOf<CouiBackdrop?> { null }
 /** Artwork pages may provide a verified foreground independent of the app's theme mode. */
 val LocalMeiChromeContentColor = staticCompositionLocalOf<Color?> { null }
 
@@ -80,6 +91,36 @@ fun MeiGlassSurface(
         shape
     }
     val roundedShape = clipShape as? RoundedCornerShape
+    // ColorOS 凝光 + 玻璃开启：使用 COUI-Kit 原生玻璃面板（CouiBackdrop 采样 + 厂商 shader 材质）。
+    val couiBackdrop = LocalMeiCouiBackdrop.current
+    val couiRenderer = if (Build.VERSION.SDK_INT >= 34) {
+        remember { runCatching { CouiFloatingRenderer.standalone() }.getOrNull() }
+    } else {
+        null
+    }
+    val couiLive = LocalMeiAppearanceMode.current == AppearanceMode.ColorOS &&
+        LocalMeiGlassEnabled.current && couiBackdrop != null && couiRenderer != null
+    if (couiLive) {
+        val couiShape = remember(clipShape) {
+            when {
+                clipShape === CircleShape -> CouiShape(1000.dp) // CouiShape 钳制到短边一半 → 胶囊
+                clipShape is SquircleShape -> CouiShape(clipShape.cornerRadiusDp)
+                clipShape is RoundedCornerShape ->
+                    CouiShape((clipShape.topStart as? AbsoluteCornerSize)?.size ?: 24.dp)
+                else -> CouiShape(24.dp)
+            }
+        }
+        Box(
+            modifier = modifier.couiGlassPanel(
+                backdrop = couiBackdrop!!,
+                renderer = couiRenderer!!,
+                shape = couiShape,
+            ),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides meiGlassContentColor()) { content() }
+        }
+        return
+    }
     val opticsAvailable = appearance.usesOptics(LocalMeiGlassEnabled.current && Build.VERSION.SDK_INT >= 33)
     val glassStyle = remember(appearance, roundedShape, dark, opticsAvailable) {
         if (!opticsAvailable) return@remember null
