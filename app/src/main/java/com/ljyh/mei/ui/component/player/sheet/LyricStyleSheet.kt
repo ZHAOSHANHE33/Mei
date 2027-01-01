@@ -17,9 +17,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.ljyh.mei.ui.component.coui.MeiSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +44,7 @@ import com.ljyh.mei.ui.component.sheet.meiSheetContentHeight
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
 import kotlin.math.roundToInt
+import com.ljyh.mei.ui.component.coui.MeiSegmentedControl
 
 private enum class LyricStylePart(
     val label: String,
@@ -70,16 +68,12 @@ internal fun LyricStyleSheet() {
         Modifier.fillMaxWidth().heightIn(max = meiSheetContentHeight(0.45f, 256.dp))
             .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            LyricStylePart.entries.forEachIndexed { index, value ->
-                SegmentedButton(
-                    selected = part == value,
-                    onClick = { part = value },
-                    shape = SegmentedButtonDefaults.itemShape(index, LyricStylePart.entries.size),
-                    label = { Text(value.label) },
-                )
-            }
-        }
+        MeiSegmentedControl(
+            labels = LyricStylePart.entries.map { it.label },
+            selectedIndex = LyricStylePart.entries.indexOf(part),
+            onSelected = { part = LyricStylePart.entries[it] },
+            modifier = Modifier.fillMaxWidth(),
+        )
         key(part) {
             val (size, onSizeChange) = rememberEnumPreference(part.sizeKey, part.defaultSize)
             val (bold, onBoldChange) = rememberPreference(part.boldKey, true)

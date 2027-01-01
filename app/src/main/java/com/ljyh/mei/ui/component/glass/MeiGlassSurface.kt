@@ -98,7 +98,16 @@ fun MeiGlassSurface(
         null
     }
     val couiLive = LocalMeiAppearanceMode.current == AppearanceMode.ColorOS &&
-        LocalMeiGlassEnabled.current && couiBackdrop != null && couiRenderer != null
+        couiBackdrop != null && couiRenderer != null
+    androidx.compose.runtime.remember(couiLive, LocalMeiAppearanceMode.current, clipShape) {
+        android.util.Log.d(
+            "MeiGlass",
+            "surface path=${if (couiLive) "coui" else "legacy"} mode=${LocalMeiAppearanceMode.current} " +
+                "glass=${LocalMeiGlassEnabled.current} backdrop=${couiBackdrop != null} " +
+                "renderer=${couiRenderer != null} sdk=${Build.VERSION.SDK_INT}",
+        )
+        Unit
+    }
     if (couiLive) {
         val couiShape = remember(clipShape) {
             when {

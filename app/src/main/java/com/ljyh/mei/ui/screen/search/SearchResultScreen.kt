@@ -79,6 +79,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.ljyh.mei.ui.component.coui.MeiDropdownMenu
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
@@ -336,18 +338,23 @@ private fun SongSourceMenu(
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Rounded.ArrowDropDown, "选择单曲音源，当前：$sourceName")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            val choices = listOf(null to "网易云") + sources.map { it.id to it.name }
-            choices.forEach { (id, name) ->
-                DropdownMenuItem(
-                    text = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { if (sourceId == id) Icon(Icons.Rounded.Check, "已选择") else Spacer(Modifier.size(24.dp)) },
-                    onClick = { expanded = false; onSelect(id) },
-                )
-            }
-            HorizontalDivider()
-            DropdownMenuItem(text = { Text("管理 MusicFree 插件") }, onClick = { expanded = false; onManage() })
-        }
+        MeiDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            items = buildList {
+                val choices = listOf(null to "网易云") + sources.map { it.id to it.name }
+                choices.forEach { (id, name) ->
+                    add(MeiMenuAction(
+                        label = name,
+                        selected = sourceId == id,
+                        onClick = { expanded = false; onSelect(id) },
+                    ))
+                }
+                add(MeiMenuAction("管理 MusicFree 插件", dividerBefore = true) {
+                    expanded = false; onManage()
+                })
+            },
+        )
     }
 }
 

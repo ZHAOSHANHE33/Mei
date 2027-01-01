@@ -2,8 +2,6 @@ package com.ljyh.mei.ui.screen.comment.component
 
 import com.ljyh.mei.ui.component.glass.MeiTopAppBar
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.ljyh.mei.data.model.api.CommentSortType
 import com.ljyh.mei.ui.component.glass.MeiGlassBackButton
 import dev.chrisbanes.haze.HazeState
+import com.ljyh.mei.ui.component.coui.MeiDropdownMenu
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,27 +52,20 @@ fun CommentTopBar(
                     )
                 }
 
-                DropdownMenu(
+                MeiDropdownMenu(
                     expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    CommentSortType.entries.forEach { type ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    type.label,
-                                    color = if (sortType == type)
-                                        MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface
-                                )
-                            },
+                    onDismissRequest = { expanded = false },
+                    items = CommentSortType.entries.map { type ->
+                        MeiMenuAction(
+                            label = type.label,
+                            selected = sortType == type,
                             onClick = {
                                 onSortTypeChange(type)
                                 expanded = false
-                            }
+                            },
                         )
-                    }
-                }
+                    },
+                )
             }
         },
         modifier = modifier

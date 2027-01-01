@@ -53,7 +53,7 @@ internal fun ArtistDetailContent(state: ArtistDetailUiState, actions: ArtistDeta
                 modifier = bar.toolbarModifier, onNavigateBack = actions.onBack,
                 backgroundProgress = progress,
                 backgroundMode = if (bar.artworkPassed) MeiTopBarBackground.Auto else MeiTopBarBackground.Transparent,
-                actions = { ArtistMoreButton(state, actions) { description = true } })
+                actions = { ArtistMoreButton(state, actions, onInfo = { description = true }) })
         }) { padding ->
             LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(source).background(base),
                 contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() +

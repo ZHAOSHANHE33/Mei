@@ -83,7 +83,7 @@ private fun PhoneLandscapeArtistContent(state: ArtistDetailUiState, actions: Art
             TabletDetailPage(
                 title = artist?.name ?: "歌手", sideWidth = metrics.sideWidthDp.dp, onBack = actions.onBack,
                 showToolbar = false, backgroundMode = backgroundMode,
-                actions = { ArtistMoreButton(state, actions) { description = true } },
+                actions = { ArtistMoreButton(state, actions, onInfo = { description = true }) },
                 sidePane = { padding ->
                     Box(Modifier.fillMaxSize().padding(padding).padding(start = gutter)) {
                         if (artist == null && state.detailError != null) {
@@ -113,7 +113,7 @@ private fun PhoneLandscapeArtistContent(state: ArtistDetailUiState, actions: Art
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             item(key = "songs_heading") {
                                 TabletSectionHeading("热门单曲", actions.onBrowseSongs) {
-                                    ArtistMoreButton(state, actions, inToolbar = false) { description = true }
+                                    ArtistMoreButton(state, actions, inToolbar = false, onInfo = { description = true })
                                 }
                             }
                             if (debugEnabled && artist != null) item(key = "artist_artwork_debug") {

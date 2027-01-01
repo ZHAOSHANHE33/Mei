@@ -22,7 +22,7 @@ import com.ljyh.mei.constants.AlbumArtworkMode
 import com.ljyh.mei.constants.AlbumModelMode
 import com.ljyh.mei.ui.component.menu.MeiDetailMoreButton
 import com.ljyh.mei.ui.component.menu.MeiDetailMoreButtonStyle
-import com.ljyh.mei.ui.component.menu.MeiMenuItem
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 import com.ljyh.mei.utils.share.MediaShareLink
 import com.ljyh.mei.ui.component.coui.MeiRadioButton
 
@@ -31,7 +31,7 @@ internal fun AlbumDetailMoreButton(
     state: AlbumDetailUiState,
     actions: AlbumDetailActions,
     onSearchActiveChange: (Boolean) -> Unit = actions.onSearchActiveChange,
-    additionalItems: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    additionalItems: (() -> List<MeiMenuAction>)? = null,
 ) {
     var chooseArtwork by remember { mutableStateOf(false) }
     val landscape = LocalPhoneLandscape.current
@@ -42,28 +42,30 @@ internal fun AlbumDetailMoreButton(
         shareContent = MediaShareLink.album(state.album), searchActive = state.isSearchActive,
         searchLabel = "搜索专辑歌曲", onSearchActiveChange = onSearchActiveChange,
         style = if (landscape) MeiDetailMoreButtonStyle.Artwork else MeiDetailMoreButtonStyle.Toolbar,
-        additionalItems = { dismiss ->
-            MeiMenuItem(
-                when (state.isSubscribed) {
-                    true -> "取消收藏专辑"
-                    false -> "收藏专辑"
-                    null -> if (state.isSubscriptionLoading) "正在获取收藏状态" else "重试获取收藏状态"
-                },
-                if (state.isSubscribed == true) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                enabled = state.canSubscribe,
-            ) { dismiss(); actions.onSubscribe() }
-            MeiMenuItem("封面展示 · $artworkLabel", Icons.Rounded.Image) {
-                dismiss(); chooseArtwork = true
-            }
-            if (landscape) {
-                MeiMenuItem("随机播放专辑", Icons.Rounded.Shuffle, enabled = state.canPlay && state.songs.isNotEmpty()) {
-                    dismiss(); actions.onShuffle()
+        additionalItems = {
+            buildList {
+                add(MeiMenuAction(
+                    when (state.isSubscribed) {
+                        true -> "取消收藏专辑"
+                        false -> "收藏专辑"
+                        null -> if (state.isSubscriptionLoading) "正在获取收藏状态" else "重试获取收藏状态"
+                    },
+                    if (state.isSubscribed == true) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    enabled = state.canSubscribe,
+                ) { actions.onSubscribe() })
+                add(MeiMenuAction("封面展示 · $artworkLabel", Icons.Rounded.Image) {
+                    chooseArtwork = true
+                })
+                if (landscape) {
+                    add(MeiMenuAction("随机播放专辑", Icons.Rounded.Shuffle, enabled = state.canPlay && state.songs.isNotEmpty()) {
+                        actions.onShuffle()
+                    })
+                    add(MeiMenuAction("下载专辑", Icons.Rounded.Download, enabled = state.songs.isNotEmpty()) {
+                        actions.onDownload()
+                    })
                 }
-                MeiMenuItem("下载专辑", Icons.Rounded.Download, enabled = state.songs.isNotEmpty()) {
-                    dismiss(); actions.onDownload()
-                }
+                additionalItems?.let { addAll(it()) }
             }
-            additionalItems?.invoke(dismiss)
         },
     )
     if (chooseArtwork) AlertDialog(

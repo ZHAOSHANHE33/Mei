@@ -92,7 +92,7 @@ internal fun PhoneApp(appState: MeiAppState, pageMotion: PageNavigationMotion) {
     val searchActive = appState.searchActive
     val useGlass = LocalMeiGlassEnabled.current
     // ColorOS 凝光：记录页面正文为 COUI 玻璃面板的采样源（浮层位于 Scaffold 独立栏位，天然排除自身）。
-    val couiBackdrop = if (useGlass && Build.VERSION.SDK_INT >= 34 &&
+    val couiBackdrop = if (Build.VERSION.SDK_INT >= 34 &&
         LocalMeiAppearanceMode.current == AppearanceMode.ColorOS
     ) rememberCouiBackdrop() else null
     val alwaysExpandMiniPlayer by rememberPreference(AlwaysExpandMiniPlayerKey, false)

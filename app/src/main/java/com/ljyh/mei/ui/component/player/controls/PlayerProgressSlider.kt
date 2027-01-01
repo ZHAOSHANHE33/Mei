@@ -49,6 +49,8 @@ import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import kotlin.math.PI
 import kotlin.math.roundToLong
 import kotlin.math.sin
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,9 +120,18 @@ fun PlayerProgressSlider(
     )
 
     Column(modifier = modifier) {
-        // 自定义 Slider
-        // 我们利用 Material3 Slider 的逻辑，但是完全重写 Track 和 Thumb
-        Slider(
+        // 凝光模式：COUI 原生媒体进度条（厂商 shader 跟手光 + 底轨）。
+        if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS && isDurationValid) {
+            com.itos.coui.progressbar.ProgressBar(
+                modifier = Modifier.fillMaxWidth(),
+                progress = progressFraction,
+                playing = isPlaying && !isBuffering,
+                onSeek = { fraction -> onPositionChange((fraction * duration).roundToLong()) },
+                enabled = true,
+            )
+        }
+        // 液态玻璃模式：自研波浪 Slider（Material3 逻辑 + 自绘 Track）。
+        if (LocalMeiAppearanceMode.current != AppearanceMode.ColorOS) Slider(
             state = progressState,
             onValueChange = {
                 rawDragPosition = it

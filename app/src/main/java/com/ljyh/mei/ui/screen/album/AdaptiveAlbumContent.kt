@@ -21,7 +21,7 @@ import com.ljyh.mei.ui.component.artwork.CenteredArtworkPane
 import com.ljyh.mei.ui.component.artwork.album.*
 import com.ljyh.mei.ui.component.layout.LocalPhoneLandscape
 import com.ljyh.mei.ui.component.layout.meiPageGutter
-import com.ljyh.mei.ui.component.menu.MeiMenuItem
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 import com.ljyh.mei.ui.component.sheet.AlbumArtistBottomSheet
 import com.ljyh.mei.ui.component.sheet.DescriptionSheet
 import com.ljyh.mei.ui.tablet.*
@@ -95,12 +95,14 @@ private fun AlbumMediaPage(state: AlbumDetailUiState, actions: AlbumDetailAction
         val moreButton: @Composable () -> Unit = {
             AlbumDetailMoreButton(
                 state = state, actions = actions, onSearchActiveChange = ::changeSearch,
-                additionalItems = if (landscape) { dismiss ->
-                    if (canOpenArtist) MeiMenuItem("查看歌手", Icons.Rounded.Person) {
-                        dismiss(); openArtist()
-                    }
-                    MeiMenuItem("专辑信息", Icons.Rounded.Info) {
-                        dismiss(); description = true
+                additionalItems = if (landscape) {
+                    {
+                        buildList {
+                            if (canOpenArtist) {
+                                add(MeiMenuAction("查看歌手", Icons.Rounded.Person) { openArtist() })
+                            }
+                            add(MeiMenuAction("专辑信息", Icons.Rounded.Info) { description = true })
+                        }
                     }
                 } else null,
             )

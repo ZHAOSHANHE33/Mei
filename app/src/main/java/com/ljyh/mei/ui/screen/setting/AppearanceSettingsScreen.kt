@@ -89,22 +89,35 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
                 valueText = { it.label },
                 onValueSelected = onThemeModeChange,
             )
-            EnumListPreference(
-                title = { Text("主题风格") },
-                titleText = "主题风格",
-                icon = { Icon(Icons.Rounded.Style, null) },
-                selectedValue = appearanceMode,
-                onValueSelected = onAppearanceModeChange,
-                valueText = { it.label },
-            )
+            // 液态玻璃与 ColorOS 凝光互斥：开一个自动关另一个，两个都可以全关（实色外观）。
             SwitchPreference(
                 title = { Text("液态玻璃") },
-                description = if (appearanceMode == AppearanceMode.ColorOS)
-                    "凝光模式下仅影响悬浮控件的玻璃质感" else
-                    "导航、搜索与播放控件使用玻璃材质；关闭后使用实色外观",
+                description = "导航、搜索与播放控件使用液态玻璃材质；关闭后使用实色外观",
                 icon = { Icon(Icons.Rounded.BlurOn, contentDescription = null) },
-                checked = glassEnabled,
-                onCheckedChange = onGlassEnabledChange,
+                checked = glassEnabled && appearanceMode == AppearanceMode.LiquidGlass,
+                onCheckedChange = { on ->
+                    if (on) {
+                        onAppearanceModeChange(AppearanceMode.LiquidGlass)
+                        onGlassEnabledChange(true)
+                    } else {
+                        onGlassEnabledChange(false)
+                    }
+                },
+            )
+            SwitchPreference(
+                title = { Text("ColorOS 凝光") },
+                description = "ColorOS 凝光材质与原生控件；开启时液态玻璃自动关闭",
+                icon = { Icon(Icons.Rounded.Style, contentDescription = null) },
+                checked = appearanceMode == AppearanceMode.ColorOS,
+                onCheckedChange = { on ->
+                    if (on) {
+                        onAppearanceModeChange(AppearanceMode.ColorOS)
+                        onGlassEnabledChange(true)
+                    } else {
+                        onAppearanceModeChange(AppearanceMode.LiquidGlass)
+                        onGlassEnabledChange(false)
+                    }
+                },
             )
             if (glassEnabled) {
                 PreferenceEntry(

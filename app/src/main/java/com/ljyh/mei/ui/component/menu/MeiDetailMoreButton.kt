@@ -9,9 +9,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -23,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.constants.DebugKey
+import com.ljyh.mei.ui.component.coui.MeiDropdownMenu
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 import com.ljyh.mei.ui.component.glass.MeiGlassIconButton
 import com.ljyh.mei.ui.component.layout.MeiPageLayout
 import com.ljyh.mei.utils.preferences.rememberPreference
@@ -41,7 +41,7 @@ internal fun MeiDetailMoreButton(
     searchLabel: String = "页内搜索",
     onSearchActiveChange: ((Boolean) -> Unit)? = null,
     playlistCoverUrl: String? = null,
-    additionalItems: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    additionalItems: (() -> List<MeiMenuAction>)? = null,
     style: MeiDetailMoreButtonStyle = MeiDetailMoreButtonStyle.Toolbar,
 ) {
     val context = LocalContext.current
@@ -54,51 +54,51 @@ internal fun MeiDetailMoreButton(
         return
     }
     if (shareContent == null && onSearchActiveChange == null && additionalItems == null) return
+    val menuActions = buildList {
+        var groupCount = 0
+        if (onSearchActiveChange != null) {
+            add(MeiMenuAction(searchLabel, Icons.Rounded.Search) {
+                onSearchActiveChange(false)
+            })
+            groupCount++
+        }
+        if (shareContent != null) {
+            add(MeiMenuAction("分享链接", Icons.Rounded.Share, dividerBefore = groupCount > 0) {
+                context.shareMediaLink(shareContent)
+            })
+            groupCount++
+            if (shareContent.kind != MediaShareLink.Kind.Playlist) {
+                add(MeiMenuAction("复制链接", Icons.Rounded.ContentCopy) {
+                    setClipboard(context, shareContent.url, "${shareContent.kind.label}链接")
+                })
+            } else if (debugEnabled) {
+                add(MeiMenuAction("复制歌单 ID", Icons.Rounded.ContentCopy, dividerBefore = true) {
+                    setClipboard(context, shareContent.id.toString(), "歌单 ID")
+                })
+                playlistCoverUrl?.takeIf(String::isNotBlank)?.let { coverUrl ->
+                    add(MeiMenuAction("复制歌单封面 URL", Icons.Rounded.ContentCopy) {
+                        setClipboard(context, coverUrl, "歌单封面 URL")
+                    })
+                }
+            }
+        }
+        additionalItems?.let { provider ->
+            val extra = provider()
+            extra.forEachIndexed { index, action ->
+                add(if (index == 0 && groupCount > 0) action.copy(dividerBefore = true) else action)
+            }
+        }
+    }
     Box(modifier) {
         MeiDetailMoreIconButton(style, onClick = { expanded = true }) {
             Icon(Icons.Rounded.MoreVert, contentDescription = "更多操作")
         }
-        DropdownMenu(
+        MeiDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            items = menuActions,
             modifier = Modifier.widthIn(min = 184.dp, max = 280.dp),
-        ) {
-            if (onSearchActiveChange != null) {
-                MeiMenuItem(searchLabel, Icons.Rounded.Search) {
-                    expanded = false
-                    onSearchActiveChange(true)
-                }
-            }
-            if (shareContent != null) {
-                if (onSearchActiveChange != null) HorizontalDivider()
-                MeiMenuItem("分享链接", Icons.Rounded.Share) {
-                    expanded = false
-                    context.shareMediaLink(shareContent)
-                }
-                if (shareContent.kind != MediaShareLink.Kind.Playlist) {
-                    MeiMenuItem("复制链接", Icons.Rounded.ContentCopy) {
-                        expanded = false
-                        setClipboard(context, shareContent.url, "${shareContent.kind.label}链接")
-                    }
-                } else if (debugEnabled) {
-                    HorizontalDivider()
-                    MeiMenuItem("复制歌单 ID", Icons.Rounded.ContentCopy) {
-                        expanded = false
-                        setClipboard(context, shareContent.id.toString(), "歌单 ID")
-                    }
-                    playlistCoverUrl?.takeIf(String::isNotBlank)?.let { coverUrl ->
-                        MeiMenuItem("复制歌单封面 URL", Icons.Rounded.ContentCopy) {
-                            expanded = false
-                            setClipboard(context, coverUrl, "歌单封面 URL")
-                        }
-                    }
-                }
-            }
-            if (additionalItems != null) {
-                if (shareContent != null || onSearchActiveChange != null) HorizontalDivider()
-                additionalItems { expanded = false }
-            }
-        }
+        )
     }
 }
 

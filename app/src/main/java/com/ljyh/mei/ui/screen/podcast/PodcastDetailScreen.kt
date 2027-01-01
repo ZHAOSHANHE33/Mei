@@ -28,8 +28,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -84,6 +82,8 @@ import dev.chrisbanes.haze.rememberHazeState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.ljyh.mei.ui.component.coui.MeiDropdownMenu
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 
 /** 单个电台的节目列表：可排序、可搜索、点任意一期直接播放（队列为该电台的当前排序）。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,15 +152,16 @@ fun PodcastDetailScreen(
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Rounded.MoreVert, contentDescription = "更多")
                         }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("清除本电台播放记忆") },
-                                onClick = {
+                        MeiDropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false },
+                            items = listOf(
+                                MeiMenuAction("清除本电台播放记忆") {
                                     menuOpen = false
                                     confirmClear = true
                                 },
-                            )
-                        }
+                            ),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

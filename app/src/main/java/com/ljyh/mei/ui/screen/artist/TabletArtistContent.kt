@@ -82,7 +82,7 @@ internal fun TabletArtistContent(state: ArtistDetailUiState, actions: ArtistDeta
                     modifier = bar.toolbarModifier, onNavigateBack = actions.onBack,
                     backgroundProgress = progress,
                     backgroundMode = if (bar.artworkPassed) MeiTopBarBackground.Auto else MeiTopBarBackground.Transparent,
-                    actions = { ArtistMoreButton(state, actions) { description = true } })
+                    actions = { ArtistMoreButton(state, actions, onInfo = { description = true }) })
             }) { padding ->
                 val bottom = maxOf(padding.calculateBottomPadding(),
                     LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding())

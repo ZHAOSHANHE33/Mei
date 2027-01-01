@@ -51,7 +51,7 @@ import com.ljyh.mei.ui.component.layout.LocalPageStartInset
 import com.ljyh.mei.ui.component.layout.meiPageHorizontalPadding
 import com.ljyh.mei.ui.component.menu.MeiDetailMoreButton
 import com.ljyh.mei.ui.component.menu.MeiDetailMoreButtonStyle
-import com.ljyh.mei.ui.component.menu.MeiMenuItem
+import com.ljyh.mei.ui.component.coui.MeiMenuAction
 import com.ljyh.mei.ui.component.player.overlay.OverlayState
 import com.ljyh.mei.ui.component.shimmer.SkeletonShimmerHost
 import com.ljyh.mei.ui.model.PlaylistHeaderStyle
@@ -279,14 +279,16 @@ private fun PlaylistMoreButton(
             }
         },
         style = if (overArtwork) MeiDetailMoreButtonStyle.Artwork else MeiDetailMoreButtonStyle.Toolbar,
-        additionalItems = if (overArtwork && state.playlistId > 0L) { dismiss ->
-            MeiMenuItem(state.headerActionLabel, state.headerActionIcon) {
-                dismiss()
-                actions.onHeaderAction()
-            }
-            MeiMenuItem("下载歌单", Icons.Rounded.Download) {
-                dismiss()
-                actions.onDownload()
+        additionalItems = if (overArtwork && state.playlistId > 0L) {
+            {
+                listOf(
+                    MeiMenuAction(state.headerActionLabel, state.headerActionIcon) {
+                        actions.onHeaderAction()
+                    },
+                    MeiMenuAction("下载歌单", Icons.Rounded.Download) {
+                        actions.onDownload()
+                    },
+                )
             }
         } else null,
     )

@@ -35,6 +35,7 @@ import com.ljyh.mei.ui.component.glass.MeiPinnedLazyPage
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.component.coui.MeiSwitch
+import com.ljyh.mei.ui.component.coui.MeiCheckbox
 
 @Composable
 fun MusicFreePluginsScreen(viewModel: MusicFreePluginsViewModel = hiltViewModel()) {
@@ -174,7 +175,7 @@ private fun SubscriptionImportDialog(
                     Row(Modifier.fillMaxWidth().toggleable(value = checked, enabled = canSelect, role = Role.Checkbox,
                         onValueChange = { onSelect(entry.url, it) }).padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checked, onCheckedChange = null, enabled = canSelect)
+                        MeiCheckbox(checked = checked, onCheckedChange = null, enabled = canSelect)
                         Column(Modifier.weight(1f).padding(start = 8.dp)) {
                             Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
                             if (entry.version.isNotBlank()) Text(entry.version, style = MaterialTheme.typography.bodySmall,
