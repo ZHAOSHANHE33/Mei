@@ -106,12 +106,17 @@ fun MeiGlassSurface(
             "renderer=${couiRenderer != null} sdk=${Build.VERSION.SDK_INT}",
     )
     if (couiLive) {
+        // COUI 玻璃材质的圆角半径会原样进入厂商 shader。胶囊/圆形浮层的占位半径
+        // (1000dp) 会让 shader 归一化产生异常导致崩溃，必须钳制到安全范围。
+        // 轮廓由 createOutline 自行钳制到短边一半，圆形浮层仍呈现为全圆，观感不变。
+        val couiMaxRadius = 28.dp
         val couiShape = remember(clipShape) {
-            when {
-                clipShape === CircleShape -> CouiShape(1000.dp) // CouiShape 钳制到短边一半 → 胶囊
-                clipShape is SquircleShape -> CouiShape(clipShape.cornerRadiusDp)
-                else -> CouiShape(24.dp)
+            val radius = when {
+                clipShape === CircleShape -> couiMaxRadius
+                clipShape is SquircleShape -> minOf(clipShape.cornerRadiusDp, couiMaxRadius)
+                else -> couiMaxRadius
             }
+            CouiShape(radius)
         }
         Box(
             modifier = modifier.couiGlassPanel(

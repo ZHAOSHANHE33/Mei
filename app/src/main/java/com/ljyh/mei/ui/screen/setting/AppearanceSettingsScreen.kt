@@ -119,7 +119,8 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
                     }
                 },
             )
-            if (glassEnabled) {
+            // 玻璃材质只属于液态玻璃：凝光有自己的 COUI 材质，不需要这个调节入口。
+            if (glassEnabled && appearanceMode == AppearanceMode.LiquidGlass) {
                 PreferenceEntry(
                     title = { Text("玻璃材质") },
                     description = "透明度、折射与清晰度",

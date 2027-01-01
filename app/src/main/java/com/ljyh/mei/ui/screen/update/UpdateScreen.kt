@@ -59,7 +59,7 @@ fun UpdateScreen(viewModel: UpdateViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MeiPinnedPage(
-        title = "检查更新",
+        title = "Mei 检查更新",
         onNavigateBack = nav::navigateUp,
     ) { paddingValues ->
         Column(
@@ -70,7 +70,7 @@ fun UpdateScreen(viewModel: UpdateViewModel = hiltViewModel()) {
                 .padding(horizontal = meiPageGutter()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MeiLargeTitle("检查更新", startPadding = 0.dp)
+            MeiLargeTitle("Mei 检查更新", startPadding = 0.dp)
 
             UpdateBanner()
 
