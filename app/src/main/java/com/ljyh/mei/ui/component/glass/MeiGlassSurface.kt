@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -19,6 +20,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
+import com.ljyh.mei.ui.theme.SquircleShape
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazePerformanceMode
@@ -52,7 +56,13 @@ fun meiGlassAccentColor(): Color {
 @Composable
 fun MeiGlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
+        // 凝光模式：连续曲率圆角。Haze 光学目前仅支持 RoundedCornerShape，
+        // 因此浮层回退为实色凝光表面（squircle 裁切），与 ColorOS 原生浮层观感一致。
+        SquircleShape(24.dp)
+    } else {
+        RoundedCornerShape(24.dp)
+    },
     hazeState: HazeState? = LocalMeiHazeState.current,
     tintColor: Color? = null,
     solidColor: Color? = null,
@@ -62,7 +72,14 @@ fun MeiGlassSurface(
     val colors = MaterialTheme.colorScheme
     val appearance = LocalMeiGlassAppearance.current.normalized()
     val dark = colors.surface.luminance() < 0.5f
-    val roundedShape = shape as? RoundedCornerShape
+    // 凝光模式下把胶囊/圆形浮层换成连续曲率版本（Haze 光学仅支持 RoundedCornerShape，
+    // squircle 浮层自动回退为实色凝光表面，与 ColorOS 原生浮层观感一致）。
+    val clipShape = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS && shape === CircleShape) {
+        SquircleShape(50)
+    } else {
+        shape
+    }
+    val roundedShape = clipShape as? RoundedCornerShape
     val opticsAvailable = appearance.usesOptics(LocalMeiGlassEnabled.current && Build.VERSION.SDK_INT >= 33)
     val glassStyle = remember(appearance, roundedShape, dark, opticsAvailable) {
         if (!opticsAvailable) return@remember null
@@ -95,7 +112,7 @@ fun MeiGlassSurface(
     val live = opticsAvailable && hazeState != null && glassStyle != null
     val tint = if (live) (tintColor ?: colors.surfaceContainerLow).copy(alpha = appearance.tintOpacity(true))
         else (solidColor ?: colors.surfaceContainer).copy(alpha = 1f)
-    Box(modifier = modifier.shadow(if (live) 0.dp else shadowElevation, shape, clip = false).clip(shape)) {
+    Box(modifier = modifier.shadow(if (live) 0.dp else shadowElevation, clipShape, clip = false).clip(clipShape)) {
         if (live) {
             Box(Modifier.matchParentSize().hazeGlass(
                 input = HazeInput.Sources(hazeState),

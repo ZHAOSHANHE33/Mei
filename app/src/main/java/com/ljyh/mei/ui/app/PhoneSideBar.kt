@@ -45,6 +45,9 @@ import coil3.compose.AsyncImage
 import com.ljyh.mei.ui.component.glass.MeiGlassSurface
 import com.ljyh.mei.ui.component.glass.meiGlassAccentColor
 import com.ljyh.mei.ui.component.glass.meiGlassContentColor
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
+import com.ljyh.mei.ui.theme.SquircleShape
 import com.ljyh.mei.ui.component.layout.MeiPageLayout
 import com.ljyh.mei.ui.screen.Index
 
@@ -88,7 +91,11 @@ internal fun PhoneSideBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            MeiGlassSurface(shape = RoundedCornerShape(24.dp)) {
+            MeiGlassSurface(shape = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
+                SquircleShape(24.dp)
+            } else {
+                RoundedCornerShape(24.dp)
+            }) {
                 Column(Modifier.selectableGroup()) {
                     Index.entries.forEach { tab ->
                         val selected = tab.route == selectedRoute

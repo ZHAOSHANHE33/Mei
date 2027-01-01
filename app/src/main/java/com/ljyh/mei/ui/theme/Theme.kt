@@ -39,18 +39,32 @@ internal val LocalMeiDarkTheme = compositionLocalOf { false }
 val LocalMeiAppearanceMode = staticCompositionLocalOf { AppearanceMode.LiquidGlass }
 
 /**
- * 连续曲率圆角（squircle）：直边区段保持直线，角区用超椭圆 |x/r|^n + |y/r|^n = 1 的弧段过渡。
- * [smoothing] 越大曲线越「方」（0.55 对应 n≈3.9，接近 ColorOS/iOS 连续圆角的手感）。
+ * 连续曲率圆角（squircle）：直边区段保持直线，角区用曲率渐变曲线过渡（两端曲率为 0，与直边连续）。
+ * [smoothing] 越大曲线越「方」（0.55 对应 m≈3.9，接近 ColorOS/iOS 连续圆角的手感）。
+ *
+ * 半径支持两种规格：固定 [Dp]（对应 RoundedCornerShape(dp)），或百分比（对应 CircleShape /
+ * RoundedCornerShape(50) 的胶囊形态，半径 = 短边一半）。
  */
-class SquircleShape(
-    private val cornerRadius: Dp,
-    private val smoothing: Float = 0.55f,
+class SquircleShape private constructor(
+    private val radiusSpec: SquircleRadius,
+    private val smoothing: Float,
 ) : CornerBasedShape(
-    topStart = CornerSize(cornerRadius),
-    topEnd = CornerSize(cornerRadius),
-    bottomEnd = CornerSize(cornerRadius),
-    bottomStart = CornerSize(cornerRadius),
+    topStart = SquircleCornerSize(radiusSpec),
+    topEnd = SquircleCornerSize(radiusSpec),
+    bottomEnd = SquircleCornerSize(radiusSpec),
+    bottomStart = SquircleCornerSize(radiusSpec),
 ) {
+    /** 凝光模式的圆角半径规格。 */
+    sealed interface SquircleRadius {
+        data class Fixed(val value: Dp) : SquircleRadius
+        data class Percent(val percent: Int) : SquircleRadius
+    }
+
+    constructor(cornerRadius: Dp, smoothing: Float = 0.55f) : this(SquircleRadius.Fixed(cornerRadius), smoothing)
+
+    /** 胶囊/圆形的连续曲率版本：[percent] 通常为 50（短边一半）。 */
+    constructor(percentRadius: Int) : this(SquircleRadius.Percent(percentRadius), 0.55f)
+
     override fun createOutline(
         size: Size,
         topStart: Float,
@@ -62,17 +76,17 @@ class SquircleShape(
         if (topStart <= 0f && topEnd <= 0f && bottomEnd <= 0f && bottomStart <= 0f) {
             return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
         }
-        val n = 2f + smoothing.coerceIn(0f, 1f) * 3.5f
+        val m = 2f + smoothing.coerceIn(0f, 1f) * 3.5f
         val path = Path().apply {
             moveTo(topStart, 0f)
             lineTo(size.width - topEnd, 0f)
-            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), topEnd, n)
+            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), topEnd, m)
             lineTo(size.width, size.height - bottomEnd)
-            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), bottomEnd, n)
+            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), bottomEnd, m)
             lineTo(bottomStart, size.height)
-            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), bottomStart, n)
+            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), bottomStart, m)
             lineTo(0f, topStart)
-            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), topStart, n)
+            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), topStart, m)
             close()
         }
         return Outline.Generic(path)
@@ -84,30 +98,37 @@ class SquircleShape(
         bottomEnd: CornerSize,
         bottomStart: CornerSize,
     ): CornerBasedShape {
-        // 四角仍为同尺寸时保持 squircle；外部传入不同角尺寸时回退圆角保证类型兼容。
+        // 四角仍为同规格时保持 squircle；外部传入不同角尺寸时回退圆角保证类型兼容。
         val a = topStart as? SquircleCornerSize
         if (a != null && topEnd is SquircleCornerSize && bottomEnd is SquircleCornerSize &&
             bottomStart is SquircleCornerSize
         ) {
-            return SquircleShape(a.dp, smoothing)
+            return SquircleShape(a.spec, smoothing)
         }
         return RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
     }
 
-    /** 从进入侧（[inDir] 方向距角点 [radius]）过渡到离开侧（[outDir] 方向距角点 [radius]）。 */
+    /**
+     * 从进入侧切点（[inDir] 方向距角点 [radius]）过渡到离开侧切点（[outDir] 方向距角点 [radius]）。
+     *
+     * 归一化曲线 v = 1 - (1 - u^m)^(1/m)（u 为沿进入边的行程比例，v 为沿离开边的抬升比例）：
+     * - m = 2 时退化为正圆弧；
+     * - m > 2 时两端曲率为 0（与直边曲率连续），转向集中在角区中段——即连续曲率圆角。
+     * 注意不能直接用超椭圆弧段 |x/r|^n+|y/r|^n=1：它在切点处垂直于边缘，会产生尖刺缺口。
+     */
     private fun drawCorner(
         path: Path,
         corner: Offset,
         inDir: Offset,
         outDir: Offset,
         radius: Float,
-        n: Float,
+        m: Float,
     ) {
-        val segments = 16
-        for (i in 1..segments) {
+        val segments = 24
+        for (i in 0..segments) {
             val t = i.toFloat() / segments
-            val alongOut = radius * t
-            val alongIn = radius * (1f - t.pow(n)).pow(1f / n)
+            val alongIn = radius * (1f - t)
+            val alongOut = radius * (1f - (1f - t.pow(m)).pow(1f / m))
             path.lineTo(
                 corner.x + inDir.x * alongIn + outDir.x * alongOut,
                 corner.y + inDir.y * alongIn + outDir.y * alongOut,
@@ -116,9 +137,13 @@ class SquircleShape(
     }
 }
 
-/** 标记类：记住构造 squircle 时用的 Dp 半径，copy 时还原。 */
-private class SquircleCornerSize(val dp: Dp) : CornerSize {
-    override fun toPx(shapeSize: Size, density: Density): Float = dp.value * density.density
+/** 标记类：记住构造 squircle 时用的半径规格，copy 时还原。 */
+private class SquircleCornerSize(val spec: SquircleShape.SquircleRadius) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float = when (spec) {
+        is SquircleShape.SquircleRadius.Fixed -> spec.value.value * density.density
+        is SquircleShape.SquircleRadius.Percent ->
+            minOf(shapeSize.width, shapeSize.height) * (spec.percent / 100f)
+    }
 }
 
 /** ColorOS 凝光模式的全局形状：与液态玻璃同半径，但换成连续曲率。 */

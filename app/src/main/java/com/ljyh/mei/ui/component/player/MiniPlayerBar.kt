@@ -46,8 +46,11 @@ import coil3.request.ImageRequest
 import com.ljyh.mei.constants.MiniPlayerBarHeight
 import com.ljyh.mei.constants.MiniPlayerCoverCornerRadius
 import com.ljyh.mei.constants.MiniPlayerCoverSize
+import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.ui.component.glass.MeiGlassSurface
 import com.ljyh.mei.ui.component.glass.meiGlassContentColor
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
+import com.ljyh.mei.ui.theme.SquircleShape
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 
 @Composable
@@ -80,7 +83,11 @@ fun MiniPlayerBarContent(
             }
         MeiGlassSurface(
             modifier = surfaceModifier,
-            shape = RoundedCornerShape(MiniPlayerBarHeight / 2),
+            shape = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
+                SquircleShape(50)
+            } else {
+                RoundedCornerShape(MiniPlayerBarHeight / 2)
+            },
         ) {
             // Insets stay outside the floating surface; cover coordinates remain sheet-local.
             Row(
