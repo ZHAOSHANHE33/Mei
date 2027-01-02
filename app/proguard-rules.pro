@@ -24,6 +24,15 @@
 # zstd-jni resolves these classes and methods by their original JNI names.
 -keep class com.github.luben.zstd.** { *; }
 
+# JNI 桥接：native 侧（libmei_usb / libmei_beatnet）按原类名与方法名查找符号，
+# release 开启 R8 混淆后必须保留，否则运行时会 UnsatisfiedLinkError。
+-keep class com.ljyh.mei.playback.usb.UsbNativeBridge { *; }
+-keep class com.ljyh.mei.playback.transition.BeatNetRuntime { *; }
+
+# quickjs-kt 的 JNI 桥接与回调（JsObjectHandle_jniKt / BindingCallbackContext_jniKt 等），
+# 避免 release 混淆后 JS 插件（musicfree 音源等）失效。
+-keep class com.dokar.quickjs.** { *; }
+
 # kotlinx.serialization: 保留 @Serializable 生成类，避免 R8 裁掉导致 JSON 解析崩溃
 -keepclassmembers class kotlinx.serialization.** { *; }
 -if @kotlinx.serialization.Serializable class **

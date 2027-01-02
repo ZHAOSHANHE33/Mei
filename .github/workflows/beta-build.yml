@@ -1,4 +1,4 @@
-name: Beta Build (NetMusic Debug)
+name: Beta Build (NetMusic Release)
 
 on:
   workflow_dispatch:
@@ -70,23 +70,23 @@ jobs:
 
       - name: Use fixed debug keystore for stable signing
         run: |
-          # build.gradle.kts 的 signingConfig 指向 app/debug.keystore，显式固定签名，
-          # 彻底绕开 AGP 随机生成的默认 debug key，保证跨构建签名一致、可覆盖安装。
+          # build.gradle.kts 的 ciDebug signingConfig（debug 与 release 共用）指向 app/debug.keystore，
+          # 显式固定签名，彻底绕开 AGP 随机生成的默认 debug key，保证跨构建签名一致、可覆盖安装。
           base64 -d android/debug.keystore.b64 > app/debug.keystore
           echo "app/debug.keystore installed:"
           sha256sum app/debug.keystore
 
-      - name: Build arm64 debug APK
-        run: bash ./gradlew --no-daemon -PmeiAbiSplits=true -PmeiArm64Only=true :app:assembleDebug
+      - name: Build arm64 release APK
+        run: bash ./gradlew --no-daemon -PmeiAbiSplits=true -PmeiArm64Only=true :app:assembleRelease
 
-      - name: Verify and prepare debug APKs
+      - name: Verify and prepare release APKs
         env:
           ARTIFACT_NAME: ${{ steps.metadata.outputs.name }}
         run: |
           mkdir -p build-artifacts/arm64 build-artifacts/x86_64
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           count=0
-          for apk in app/build/outputs/apk/debug/*.apk; do
+          for apk in app/build/outputs/apk/release/*.apk; do
             [ -f "$apk" ] || continue
             "$apksigner" verify "$apk"
             name=$(basename "$apk")
@@ -98,7 +98,7 @@ jobs:
             echo "Prepared ${name}"
             count=$((count+1))
           done
-          if [ "$count" -eq 0 ]; then echo "No debug APK produced"; exit 1; fi
+          if [ "$count" -eq 0 ]; then echo "No release APK produced"; exit 1; fi
           ls -lhR build-artifacts/
 
       - uses: actions/upload-artifact@v4
@@ -164,7 +164,6 @@ jobs:
           pattern: '*_arm64'
           path: dist
           merge-multiple: true
-
       - name: Build changelog
         if: steps.check.outputs.exists == 'false'
         env:

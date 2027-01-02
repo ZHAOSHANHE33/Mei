@@ -67,6 +67,12 @@ jobs:
           cmake --build app/build/usb-host-tests -j2
           ctest --test-dir app/build/usb-host-tests --output-on-failure
 
+      - name: Use fixed debug keystore for stable signing
+        run: |
+          # release buildType 也配置了仓库内的 ciDebug 签名（指向 app/debug.keystore），
+          # 先解码固定 keystore，后续再由 sign-android-release 用发布密钥重新签名。
+          base64 -d android/debug.keystore.b64 > app/debug.keystore
+
       - name: Build arm64 and x86_64 release APKs
         run: bash ./gradlew --no-daemon -PmeiAbiSplits=true :app:assembleRelease
 

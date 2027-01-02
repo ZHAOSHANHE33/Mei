@@ -25,8 +25,8 @@ android {
         applicationId = "com.ljyh.mei"
         minSdk = 35
         targetSdk = 37
-        versionCode = 52
-        versionName = "3.2.10"
+        versionCode = 53
+        versionName = "3.2.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -57,6 +57,9 @@ android {
 
     buildTypes {
         release {
+            // 发版包走 release 变体：非 debuggable，R8 才会真正做优化、混淆并去掉调试信息；
+            // 沿用仓库内置的固定 debug keystore，签名与旧版本一致，可直接覆盖安装。
+            signingConfig = signingConfigs.getByName("ciDebug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -88,6 +91,12 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+    packaging {
+        resources {
+            // zstd-jni 的桌面版原生库（Windows DLL / macOS dylib）对 Android 无用，不进包。
+            excludes += setOf("win/**", "darwin/**")
+        }
     }
     externalNativeBuild {
         cmake {
@@ -171,9 +180,6 @@ dependencies {
     implementation(libs.compose.shimmer)
 
     implementation(libs.material.kolor)
-    implementation(libs.kmpalette.core)
-    implementation(libs.kmpalette.extensions.network)
-    implementation (libs.compose.colorful.sliders)
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
@@ -199,7 +205,6 @@ dependencies {
     implementation(libs.lyrics.ui)
     implementation(libs.zoomable)
     implementation(libs.timber)
-    implementation(libs.compose.cloudy)
 
     implementation(libs.haze)
     implementation(libs.haze.glass)

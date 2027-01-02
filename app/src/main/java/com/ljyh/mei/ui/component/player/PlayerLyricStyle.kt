@@ -4,6 +4,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.TextUnit
@@ -17,7 +18,6 @@ import com.ljyh.mei.constants.PhoneticLyricTextBoldKey
 import com.ljyh.mei.constants.PhoneticLyricTextSizeKey
 import com.ljyh.mei.constants.ShowLyricPhoneticKey
 import com.ljyh.mei.constants.ShowLyricTransitionKey
-import com.ljyh.mei.ui.theme.SFPro
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
 
@@ -42,7 +42,9 @@ internal fun rememberPlayerLyricStyle(): PlayerLyricStyle {
     val showPhonetic by rememberPreference(ShowLyricPhoneticKey, true)
     val baseStyle = LocalTextStyle.current.copy(
         color = LocalPlayerForegroundColor.current,
-        fontFamily = SFPro(),
+        // 不再内置 SF Pro：跟随系统默认字体（ColorOS 上即 OPPO Sans），
+        // 字号、行高、字距与 Bold/Normal 字重保持原设置不变。
+        fontFamily = FontFamily.Default,
         lineHeight = TextUnit.Unspecified,
         textMotion = TextMotion.Animated,
     )
