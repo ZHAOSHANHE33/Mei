@@ -58,7 +58,7 @@ fun DownloadConfirmDialog(
     ) { uri ->
         saveSeparateLyrics = uri != null && Android10LyricTree.persistTree(context, uri)
         if (uri != null && !saveSeparateLyrics) {
-            Toast.makeText(context, "请选择内部存储的 Music 或 Music/Mei 文件夹", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "请选择内部存储的 Music 或 Music/NetMusic 文件夹", Toast.LENGTH_SHORT).show()
         }
     }
     fun requestLyricStorage() {

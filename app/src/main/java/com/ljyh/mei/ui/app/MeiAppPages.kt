@@ -3,6 +3,9 @@ package com.ljyh.mei.ui.app
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -15,7 +18,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.itos.coui.menu.ProvideCouiMenuBackdrop
 import com.ljyh.mei.constants.CoverTransitionEnabledKey
+import com.ljyh.mei.constants.PageTransitionSpeed
+import com.ljyh.mei.constants.PageTransitionSpeedKey
+import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
+import com.ljyh.mei.ui.motion.LocalMeiCoverDurationMillis
 import com.ljyh.mei.ui.motion.LocalMeiCoverTransitionEnabled
 import com.ljyh.mei.ui.motion.LocalMeiSharedTransitionScope
 import com.ljyh.mei.ui.motion.PageNavigationMotion
@@ -52,14 +60,26 @@ internal fun MeiAppPages(
 internal fun MeiAppPageHost(spec: MeiAppPagesSpec) = with(spec) {
     val coverTransitionEnabled by rememberPreference(CoverTransitionEnabledKey, true)
     val sharedCoverEnabled = coverTransitionEnabled && !rememberReducedMotion()
+    val pageSpeed by rememberEnumPreference(PageTransitionSpeedKey, PageTransitionSpeed.Standard)
+    // 快速 240ms / 标准 360ms / 舒缓 480ms，在宿主处计算一次供所有封面共享。
+    val coverDurationMillis = when (pageSpeed) {
+        PageTransitionSpeed.Fast -> 240
+        PageTransitionSpeed.Standard -> 360
+        PageTransitionSpeed.Relaxed -> 480
+    }
     pages.PageHost(navController, modifier) { hostModifier ->
         // 始终保留共享元素宿主，开关只切换行为，避免切换设置时重建整个 NavHost。
         SharedTransitionLayout(modifier = hostModifier) {
             CompositionLocalProvider(
                 LocalMeiSharedTransitionScope provides this,
                 LocalMeiCoverTransitionEnabled provides sharedCoverEnabled,
+                LocalMeiCoverDurationMillis provides coverDurationMillis,
             ) {
-                MeiNavHost(spec = spec, modifier = Modifier.fillMaxSize())
+                // COUI Menu 的玻璃材质需要菜单窗口能采样页面背景；把宿主已有的 backdrop
+                // 提供给菜单，避免下拉菜单退化成不透明白底。
+                ProvideCouiMenuBackdrop(LocalMeiCouiBackdrop.current) {
+                    MeiNavHost(spec = spec, modifier = Modifier.fillMaxSize(), sharedCoverEnabled = sharedCoverEnabled)
+                }
             }
         }
     }
@@ -67,27 +87,45 @@ internal fun MeiAppPageHost(spec: MeiAppPagesSpec) = with(spec) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MeiNavHost(spec: MeiAppPagesSpec, modifier: Modifier) = with(spec) {
+private fun MeiNavHost(spec: MeiAppPagesSpec, modifier: Modifier, sharedCoverEnabled: Boolean) = with(spec) {
+    // 切换样式为「无动画」时，仍给共享元素留一个极短的父过渡窗口，
+    // 否则封面连贯过渡会因进出场时长为 0 而退化成瞬间落位。
+    val noneMotionEnter: EnterTransition = if (sharedCoverEnabled && pageMotion.isNone) fadeIn(tween(1)) else EnterTransition.None
+    val noneMotionExit: ExitTransition = if (sharedCoverEnabled && pageMotion.isNone) fadeOut(tween(1)) else ExitTransition.None
     NavHost(
         modifier = modifier,
         navController = navController,
         startDestination = startDestination,
         enterTransition = {
-            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) EnterTransition.None
-            else pageMotion.enter(this)
+            when {
+                pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route) -> EnterTransition.None
+                pageMotion.isNone -> noneMotionEnter
+                else -> pageMotion.enter(this)
+            }
         },
         exitTransition = {
-            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) ExitTransition.None
-            else pageMotion.exit(this)
+            when {
+                pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route) -> ExitTransition.None
+                pageMotion.isNone -> noneMotionExit
+                else -> pageMotion.exit(this)
+            }
         },
         popEnterTransition = {
-            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) EnterTransition.None
-            else pageMotion.enter(this, isPop = true)
+            when {
+                pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route) -> EnterTransition.None
+                pageMotion.isNone -> noneMotionEnter
+                else -> pageMotion.enter(this, isPop = true)
+            }
         },
         popExitTransition = {
-            if (pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route)) ExitTransition.None
-            else pageMotion.exit(this, isPop = true)
+            when {
+                pages.useImmediateTransition(navController, initialState.destination.route, targetState.destination.route) -> ExitTransition.None
+                pageMotion.isNone -> noneMotionExit
+                else -> pageMotion.exit(this, isPop = true)
+            }
         },
+        predictivePopEnterTransition = { swipeEdge -> pageMotion.predictiveEnter(this, swipeEdge) },
+        predictivePopExitTransition = { swipeEdge -> pageMotion.predictiveExit(this, swipeEdge) },
         builder = { navigationBuilder(navController, scrollBehavior, pages) },
     )
 }

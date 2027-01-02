@@ -9,14 +9,18 @@ import android.provider.DocumentsContract
 internal object Android10LyricTree {
     private const val PREFS_NAME = "lyric_sidecar_storage"
     private const val TREE_URI_KEY = "android_10_music_tree_uri"
+    private const val ROOT_FOLDER = "NetMusic"
+    private const val LEGACY_FOLDER = "Mei"
 
     fun directorySegments(relativeAudioPath: String, treeDocumentId: String): List<String>? {
-        val prefix = when (treeDocumentId) {
-            "primary:Music" -> listOf("Mei")
-            "primary:Music/Mei" -> emptyList()
+        val folder = when (treeDocumentId) {
+            "primary:Music" -> ROOT_FOLDER
+            "primary:Music/$ROOT_FOLDER", "primary:Music/$LEGACY_FOLDER" -> null
             else -> return null
         }
-        val playlist = relativeAudioPath.removePrefix("Music/Mei/")
+        val prefix = if (folder == null) emptyList() else listOf(folder)
+        val playlist = relativeAudioPath.removePrefix("Music/$ROOT_FOLDER/")
+            .let { if (it == relativeAudioPath) relativeAudioPath.removePrefix("Music/$LEGACY_FOLDER/") else it }
         if (playlist == relativeAudioPath || playlist.isBlank() ||
             playlist.split('/').any { it.isBlank() || it == "." || it == ".." }
         ) return null
@@ -28,7 +32,7 @@ internal object Android10LyricTree {
             .getString(TREE_URI_KEY, null) ?: return null
         return runCatching {
             val uri = Uri.parse(saved)
-            if (directorySegments("Music/Mei/check", DocumentsContract.getTreeDocumentId(uri)) == null) {
+            if (directorySegments("Music/$ROOT_FOLDER/check", DocumentsContract.getTreeDocumentId(uri)) == null) {
                 return@runCatching null
             }
             uri.takeIf { tree ->
@@ -41,7 +45,7 @@ internal object Android10LyricTree {
 
     fun persistTree(context: Context, uri: Uri): Boolean {
         return runCatching {
-            if (directorySegments("Music/Mei/check", DocumentsContract.getTreeDocumentId(uri)) == null) {
+            if (directorySegments("Music/$ROOT_FOLDER/check", DocumentsContract.getTreeDocumentId(uri)) == null) {
                 return@runCatching false
             }
             context.contentResolver.takePersistableUriPermission(

@@ -1,6 +1,7 @@
 package com.ljyh.mei.ui.screen.setting
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -12,6 +13,8 @@ import com.ljyh.mei.constants.PageTransitionSpeed
 import com.ljyh.mei.constants.PageTransitionSpeedKey
 import com.ljyh.mei.constants.PageTransitionStyle
 import com.ljyh.mei.constants.PageTransitionStyleKey
+import com.ljyh.mei.constants.PredictiveBackStyle
+import com.ljyh.mei.constants.PredictiveBackStyleKey
 import com.ljyh.mei.constants.TabletAnimationStyle
 import com.ljyh.mei.constants.TabletAnimationStyleKey
 import com.ljyh.mei.ui.screen.setting.component.EnumListPreference
@@ -36,12 +39,15 @@ internal fun AnimationSettingsScreen() {
     val (coverTransition, onCoverTransitionChange) = rememberPreference(
         CoverTransitionEnabledKey, true,
     )
+    val (predictiveBackStyle, onPredictiveBackStyleChange) = rememberEnumPreference(
+        PredictiveBackStyleKey, PredictiveBackStyle.Slide,
+    )
     AppearanceSettingsPage("动画与动效") {
         PreferenceSection("页面动画") {
             // 与页面切换同属导航转场：放在这里而不是外观总页，避免和「切换样式」拆散。
             SwitchPreference(
                 title = { Text("封面连贯过渡") },
-                description = "歌单封面从列表卡片连贯飞到详情页；系统减弱动态效果时自动停用",
+                description = "歌单封面从列表卡片连贯飞到详情页，时长跟随动画速度",
                 icon = { Icon(Icons.Rounded.PhotoLibrary, null) },
                 checked = coverTransition,
                 onCheckedChange = onCoverTransitionChange,
@@ -62,6 +68,14 @@ internal fun AnimationSettingsScreen() {
                 onValueSelected = onPageTransitionSpeedChange,
                 valueText = { it.label },
                 isEnabled = pageTransitionStyle != PageTransitionStyle.None,
+            )
+            EnumListPreference(
+                title = { Text("预测性返回") },
+                titleText = "预测性返回",
+                icon = { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) },
+                selectedValue = predictiveBackStyle,
+                onValueSelected = onPredictiveBackStyleChange,
+                valueText = { it.label },
             )
         }
         PreferenceSection("播放器") {

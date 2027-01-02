@@ -9,7 +9,7 @@ internal object DownloadFileNames {
     private const val TITLE_LIMIT = 100
     private const val ARTIST_LIMIT = 70
     private const val FILE_BASE_LIMIT = 180
-    private const val ROOT = "Music/Mei/"
+    private const val ROOT = "Music/NetMusic/"
 
     private val reservedNames = setOf("CON", "PRN", "AUX", "NUL") +
         (1..9).flatMap { listOf("COM$it", "LPT$it") }

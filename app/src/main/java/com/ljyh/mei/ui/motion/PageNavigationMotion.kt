@@ -4,12 +4,19 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.navigation.NavBackStackEntry
+import androidx.navigationevent.NavigationEvent
 import com.ljyh.mei.constants.PageTransitionSpeed
 import com.ljyh.mei.constants.PageTransitionStyle
+import com.ljyh.mei.constants.PredictiveBackStyle
 import com.ljyh.mei.ui.component.navigation.isMainDestination
 
 internal data class PageTransitionSpec(val style: PageTransitionStyle, val durationMillis: Int)
@@ -38,7 +45,13 @@ internal fun resolvePageTransition(
 class PageNavigationMotion(
     private val style: PageTransitionStyle,
     private val speed: PageTransitionSpeed,
+    private val predictiveStyle: PredictiveBackStyle = PredictiveBackStyle.Slide,
 ) {
+    val isNone: Boolean get() = style == PageTransitionStyle.None
+    /** 跟手进度由 SeekableTransitionState.seekTo 驱动，线性插值让画面 1:1 跟随手指。 */
+    private inline fun <reified T> followFinger() =
+        tween<T>(durationMillis = 300, easing = LinearEasing)
+
     private fun spec(scope: AnimatedContentTransitionScope<NavBackStackEntry>) = resolvePageTransition(
         scope.initialState.destination.route, scope.targetState.destination.route, style, speed,
     )
@@ -70,6 +83,48 @@ class PageNavigationMotion(
                     targetOffset = { if (isPop) it else it / 4 },
                 )
             }
+        }
+    }
+
+    /** 预测性返回：下层页轻微视差 + 缩放淡入，形成层次感。 */
+    fun predictiveEnter(
+        scope: AnimatedContentTransitionScope<NavBackStackEntry>,
+        swipeEdge: Int,
+    ): EnterTransition = with(scope) {
+        val sign = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1f else 1f
+        when (predictiveStyle) {
+            PredictiveBackStyle.Off -> enter(scope, isPop = true)
+            PredictiveBackStyle.Slide -> slideInHorizontally(
+                initialOffset = { (sign * it / 20f).toInt() },
+                animationSpec = followFinger<Int>(),
+            ) + scaleIn(initialScale = 0.94f, animationSpec = followFinger<Float>()) +
+                fadeIn(animationSpec = followFinger<Float>())
+            PredictiveBackStyle.Classic -> scaleIn(initialScale = 0.96f, animationSpec = followFinger<Float>()) +
+                fadeIn(animationSpec = followFinger<Float>())
+            PredictiveBackStyle.Zoom -> scaleIn(initialScale = 0.90f, animationSpec = followFinger<Float>()) +
+                fadeIn(animationSpec = followFinger<Float>())
+        }
+    }
+
+    /** 预测性返回：当前页顺着起手边缘向侧边滑出，替换 AndroidX 默认 scaleOut(0.7f) 向中心缩小。 */
+    fun predictiveExit(
+        scope: AnimatedContentTransitionScope<NavBackStackEntry>,
+        swipeEdge: Int,
+    ): ExitTransition = with(scope) {
+        val sign = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1f else 1f
+        when (predictiveStyle) {
+            PredictiveBackStyle.Off -> exit(scope, isPop = true)
+            PredictiveBackStyle.Slide -> slideOutHorizontally(
+                targetOffset = { (sign * it * 3f / 4f).toInt() },
+                animationSpec = followFinger<Int>(),
+            ) + fadeOut(targetAlpha = 0.35f, animationSpec = followFinger<Float>())
+            PredictiveBackStyle.Classic -> slideOutHorizontally(
+                targetOffset = { (sign * it / 8f).toInt() },
+                animationSpec = followFinger<Int>(),
+            ) + scaleOut(targetScale = 0.94f, animationSpec = followFinger<Float>()) +
+                fadeOut(targetAlpha = 0.45f, animationSpec = followFinger<Float>())
+            PredictiveBackStyle.Zoom -> scaleOut(targetScale = 0.86f, animationSpec = followFinger<Float>()) +
+                fadeOut(targetAlpha = 0.25f, animationSpec = followFinger<Float>())
         }
     }
 }

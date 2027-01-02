@@ -114,7 +114,7 @@ open class DownloadWorker(
         }
         val playlistName = inputData.getString(KEY_PLAYLIST_NAME) ?: "未分类"
         val downloadPath = inputData.getString(KEY_DOWNLOAD_PATH)
-            ?: "Music/Mei"
+            ?: "Music/NetMusic"
         val saveSeparateLyrics = inputData.getBoolean(KEY_SAVE_SEPARATE_LYRICS, false)
 
         val songIds: List<String> = try {
@@ -132,7 +132,7 @@ open class DownloadWorker(
         val totalCount = songIds.size
 
         val sanitizedPlaylistName = DownloadFileNames.playlistName(playlistName)
-        val relativePath = "Music/Mei/$sanitizedPlaylistName"
+        val relativePath = "Music/NetMusic/$sanitizedPlaylistName"
         val tempDir = File(applicationContext.cacheDir, "download")
         if (!tempDir.exists()) tempDir.mkdirs()
 

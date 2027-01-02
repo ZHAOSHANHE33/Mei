@@ -25,6 +25,9 @@ internal val LocalMeiDestinationVisibilityScope = staticCompositionLocalOf<Anima
 /** 当前是否允许封面连贯过渡（设置开关 + 未开启系统减弱动态效果）。 */
 internal val LocalMeiCoverTransitionEnabled = staticCompositionLocalOf { false }
 
+/** 由宿主按「动画速度」计算一次，避免每张卡片各自订阅 DataStore。 */
+internal val LocalMeiCoverDurationMillis = staticCompositionLocalOf { 360 }
+
 internal fun playlistCoverSharedKey(id: Long): String = "playlist-cover:$id"
 
 internal fun playlistCoverSharedKey(id: String?): String? =
@@ -57,8 +60,10 @@ internal fun Modifier.meiSharedCover(
     if (key.isNullOrBlank() || !LocalMeiCoverTransitionEnabled.current) return this
     val sharedScope = LocalMeiSharedTransitionScope.current ?: return this
     val visibilityScope = LocalMeiDestinationVisibilityScope.current ?: return this
-    val boundsTransform = remember {
-        BoundsTransform { _, _ -> tween<Rect>(durationMillis = 420, easing = FastOutSlowInEasing) }
+    // 封面飞行跟随「动画速度」：快速 240ms / 标准 360ms / 舒缓 480ms，避免快速模式下封面慢半拍。
+    val durationMillis = LocalMeiCoverDurationMillis.current
+    val boundsTransform = remember(durationMillis) {
+        BoundsTransform { _, _ -> tween<Rect>(durationMillis = durationMillis, easing = FastOutSlowInEasing) }
     }
     return with(sharedScope) {
         this@meiSharedCover.sharedElement(

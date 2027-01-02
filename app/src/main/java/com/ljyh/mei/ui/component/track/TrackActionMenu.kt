@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,12 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.media3.common.util.UnstableApi
 import com.ljyh.mei.ui.component.menu.MeiMenuItem
 import com.ljyh.mei.constants.DebugKey
+import com.ljyh.mei.constants.AppearanceMode
+import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
+import com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled
+import com.ljyh.mei.ui.component.glass.MeiGlassSurface
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
+import com.ljyh.mei.ui.theme.SquircleShape
 import com.ljyh.mei.data.model.domain.MediaMetadata
 import com.ljyh.mei.data.model.domain.toMediaItem
 import com.ljyh.mei.playback.queue.QueueSource
@@ -101,14 +108,10 @@ fun TrackActionMenu(
         popupPositionProvider = TrackMenuPositionProvider(target.anchor, margin),
         properties = PopupProperties(focusable = true),
     ) {
-        Surface(
-            modifier = Modifier.width(232.dp).heightIn(max = maxHeight),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-        ) {
-            Column {
+        // Popup 是独立窗口，不属于页面采样源子树；显式解除采样树标记以启用 COUI 凝光玻璃。
+        CompositionLocalProvider(LocalMeiInsideCouiSampled provides false) {
+            TrackMenuShell(Modifier.width(232.dp).heightIn(max = maxHeight)) {
+                Column {
                 if (copyMenu) {
                     MeiMenuItem("返回", Icons.AutoMirrored.Rounded.ArrowBack) { copyMenu = false }
                     HorizontalDivider()
@@ -172,6 +175,28 @@ fun TrackActionMenu(
                 }
             }
         }
+    }
+}
+}
+
+@Composable
+private fun TrackMenuShell(
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val couiGlass = LocalMeiAppearanceMode.current == AppearanceMode.ColorOS &&
+        LocalMeiCouiBackdrop.current != null
+    if (couiGlass) {
+        MeiGlassSurface(modifier = modifier, shape = SquircleShape(24.dp), content = { content() })
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 6.dp,
+            shadowElevation = 8.dp,
+            content = content,
+        )
     }
 }
 

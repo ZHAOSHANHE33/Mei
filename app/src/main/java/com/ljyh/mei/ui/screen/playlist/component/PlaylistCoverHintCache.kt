@@ -16,6 +16,7 @@ internal class PlaylistCoverHintCache(private val capacity: Int = 64) {
 
     @Synchronized
     fun put(id: Long, hint: PlaylistCoverHint) {
+        if (values[id] == hint) return
         values[id] = hint
     }
 }

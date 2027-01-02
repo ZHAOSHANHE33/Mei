@@ -158,7 +158,7 @@ fun SongInfoSheet(
                                         saveDynamicCoverToMovies(
                                             context, option.cover, metadata.title, option.variant
                                         )
-                                        Toast.makeText(context, "动态封面已保存到影片/MeiMusic", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, "动态封面已保存到影片/NetMusic", Toast.LENGTH_LONG).show()
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (error: Exception) {

@@ -41,8 +41,6 @@ val ThumbnailCornerRadius = 6.dp
 const val UserAgent="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:137.0) Gecko/20100101 Firefox/137.0"
 const val AndroidUserAgent = "Mozilla/5.0 (Linux; Android 10; Mi A3 Build/QQ3A.200705.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.7499.34 Mobile Safari/537.36 NeteaseMusic/9.4.32.251222163637"
 const val Github="https://github.com/ZHAOSHANHE33/Mei"
-/** 直接上游仓库（Godwin9527/Mei），本分支跟随其更新，用于关于页署名致谢。 */
-const val UpstreamGithub="https://github.com/Godwin9527/Mei"
 /** 原创作者仓库（ljyh223/Mei），Apache 2.0 要求保留原始署名。 */
 const val OriginalGithub="https://github.com/ljyh223/Mei"
 

@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 把崩溃日志导出到公共下载目录（Download/MeiCrash/），用户无需进应用即可取走日志。
+ * 把崩溃日志导出到公共下载目录（Download/NetMusicCrash/），用户无需进应用即可取走日志。
  *
  * 崩溃文件位于内部私有目录（filesDir/crash_logs），崩溃页自身无法打开时用户拿不到；
  * API 29+ 通过 MediaStore 写入公共目录不需要任何存储权限。
@@ -21,7 +21,7 @@ object CrashExporter {
 
     private const val PREFS = "crash_export"
     private const val CRASH_DIR = "crash_logs"
-    private const val EXPORT_SUBDIR = "MeiCrash"
+    private const val EXPORT_SUBDIR = "NetMusicCrash"
 
     /** 在 Activity onCreate 尽早调用；无待导出文件时静默。 */
     fun exportPending(context: Context) {
@@ -48,7 +48,7 @@ object CrashExporter {
                 if (exported > 0) {
                     Toast.makeText(
                         appContext,
-                        "检测到崩溃日志，已导出 $exported 份到 下载/MeiCrash/",
+                        "检测到崩溃日志，已导出 $exported 份到 下载/NetMusicCrash/",
                         Toast.LENGTH_LONG,
                     ).show()
                 }

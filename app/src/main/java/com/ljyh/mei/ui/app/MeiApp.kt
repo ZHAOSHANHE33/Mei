@@ -30,6 +30,8 @@ import com.ljyh.mei.constants.PageTransitionSpeed
 import com.ljyh.mei.constants.PageTransitionSpeedKey
 import com.ljyh.mei.constants.PageTransitionStyle
 import com.ljyh.mei.constants.PageTransitionStyleKey
+import com.ljyh.mei.constants.PredictiveBackStyle
+import com.ljyh.mei.constants.PredictiveBackStyleKey
 import com.ljyh.mei.constants.ThemeColorKey
 import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.constants.AppearanceModeKey
@@ -73,8 +75,9 @@ fun MeiApp(
     val glassAppearance by rememberGlassAppearance()
     val pageTransitionStyle by rememberEnumPreference(PageTransitionStyleKey, PageTransitionStyle.Slide)
     val pageTransitionSpeed by rememberEnumPreference(PageTransitionSpeedKey, PageTransitionSpeed.Standard)
-    val pageMotion = remember(pageTransitionStyle, pageTransitionSpeed) {
-        PageNavigationMotion(pageTransitionStyle, pageTransitionSpeed)
+    val predictiveBackStyle by rememberEnumPreference(PredictiveBackStyleKey, PredictiveBackStyle.Slide)
+    val pageMotion = remember(pageTransitionStyle, pageTransitionSpeed, predictiveBackStyle) {
+        PageNavigationMotion(pageTransitionStyle, pageTransitionSpeed, predictiveBackStyle)
     }
     val themeMode by rememberEnumPreference(ThemeModeKey, ThemeMode.System)
     val darkTheme = themeMode.isDark(isSystemInDarkTheme())

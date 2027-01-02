@@ -195,6 +195,9 @@ val TabletAnimationStyleKey = stringPreferencesKey("tabletAnimationStyle")
 val PageTransitionStyleKey = stringPreferencesKey("pageTransitionStyle")
 val PageTransitionSpeedKey = stringPreferencesKey("pageTransitionSpeed")
 val CoverTransitionEnabledKey = booleanPreferencesKey("coverTransition.enabled")
+val PredictiveBackStyleKey = stringPreferencesKey("predictiveBack.style")
+val CouiGlassTierKey = stringPreferencesKey("couiGlass.tier")
+val BottomBarCoverTintEnabledKey = booleanPreferencesKey("bottomBarCoverTint.enabled")
 
 val DownloadPathKey = stringPreferencesKey("downloadPath")
 val DownloadQualityKey = stringPreferencesKey("downloadQuality")
@@ -321,6 +324,22 @@ enum class PageTransitionSpeed(val label: String, val slideMillis: Int, val fade
     Fast("快速", 200, 120),
     Standard("标准", 300, 180),
     Relaxed("舒缓", 400, 240),
+}
+
+/** 预测性返回手势的跟手视觉；默认侧滑跟手，避免 AndroidX 默认 scaleOut(0.7f) 向中心缩小。 */
+enum class PredictiveBackStyle(val label: String) {
+    Slide("侧滑跟手"),
+    Classic("轻移缩放"),
+    Zoom("缩放淡出"),
+    Off("关闭"),
+}
+
+/** COUI 凝光材质档位，对齐 md3music：默认中档（柔和：一层浅投影 + 淡光晕）。 */
+enum class CouiGlassTier(val label: String, val description: String) {
+    Low("低", "轻盈：几乎无投影，只留一圈轮廓光"),
+    Medium("中", "柔和：一层浅投影 + 淡光晕（默认）"),
+    High("高", "立体：两层投影 + 明显光晕"),
+    Max("极致", "厚重：三层深投影 + 强光晕"),
 }
 
 /**

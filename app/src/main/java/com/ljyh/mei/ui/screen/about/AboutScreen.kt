@@ -53,7 +53,6 @@ import com.ljyh.mei.R
 import com.ljyh.mei.constants.DevModeKey
 import com.ljyh.mei.constants.Github
 import com.ljyh.mei.constants.OriginalGithub
-import com.ljyh.mei.constants.UpstreamGithub
 import com.ljyh.mei.ui.component.glass.MeiPinnedLazyPage
 import com.ljyh.mei.ui.component.layout.meiPageGutter
 import com.ljyh.mei.ui.local.LocalNavController
@@ -141,12 +140,12 @@ fun AboutScreen() {
                 AboutActionItem(
                     icon = Icons.Rounded.BugReport,
                     title = "导出崩溃日志",
-                    subtitle = "闪退记录复制到 下载/MeiCrash，可发给开发者"
+                    subtitle = "闪退记录复制到 下载/NetMusicCrash，可发给开发者"
                 ) {
                     CrashExporter.manualExport(context) { count ->
                         Toast.makeText(
                             context,
-                            if (count > 0) "已导出 $count 份崩溃日志到 下载/MeiCrash/" else "暂无崩溃日志",
+                            if (count > 0) "已导出 $count 份崩溃日志到 下载/NetMusicCrash/" else "暂无崩溃日志",
                             Toast.LENGTH_LONG,
                         ).show()
                     }
@@ -173,14 +172,8 @@ fun AboutScreen() {
             AboutSegmentedGroup {
                 AboutActionItem(
                     icon = Icons.Rounded.Source,
-                    title = "Mei（直接上游）",
-                    subtitle = "NetMusic 基于此项目二次开发 · Godwin9527",
-                    onClick = { openUrl(context, UpstreamGithub) },
-                )
-                AboutActionItem(
-                    icon = Icons.Rounded.Source,
-                    title = "Mei（原创作者）",
-                    subtitle = "Godwin9527/Mei 的上游根项目 · ljyh223",
+                    title = "Mei",
+                    subtitle = "NetMusic 基于 Mei 开源项目 · ljyh223",
                     onClick = { openUrl(context, OriginalGithub) },
                 )
                 AboutActionItem(
@@ -365,6 +358,7 @@ private fun openUrl(context: Context, url: String) {
 private data class AboutDependency(val name: String, val description: String, val url: String)
 
 private val aboutDependencies = listOf(
+    AboutDependency("COUI-Kit", "ColorOS 凝光材质与原生控件", "https://github.com/ItosEO/COUI-Kit"),
     AboutDependency("Haze / Haze Glass", "模糊采样与玻璃材质", "https://github.com/chrisbanes/haze"),
     AboutDependency("Coil", "封面与图片加载、缓存", "https://github.com/coil-kt/coil"),
     AboutDependency("MaterialKolor", "动态 Material 配色", "https://github.com/jordond/MaterialKolor"),

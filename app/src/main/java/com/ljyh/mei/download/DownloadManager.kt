@@ -22,7 +22,7 @@ object DownloadManager {
     private const val WORK_NAME_PREFIX = "download_playlist_"
 
     fun getDefaultDownloadPath(): String {
-        return "Music/Mei"
+        return "Music/NetMusic"
     }
 
     suspend fun enqueue(

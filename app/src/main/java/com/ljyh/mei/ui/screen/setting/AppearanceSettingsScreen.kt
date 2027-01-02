@@ -25,6 +25,9 @@ import com.ljyh.mei.constants.DefaultThemeColor
 import com.ljyh.mei.constants.DynamicThemeKey
 import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.constants.AppearanceModeKey
+import com.ljyh.mei.constants.BottomBarCoverTintEnabledKey
+import com.ljyh.mei.constants.CouiGlassTier
+import com.ljyh.mei.constants.CouiGlassTierKey
 import com.ljyh.mei.constants.LiquidGlassEnabledKey
 import com.ljyh.mei.constants.ThemeColorKey
 import com.ljyh.mei.constants.ThemeMode
@@ -33,6 +36,7 @@ import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.ui.screen.setting.component.ColorPreference
 import com.ljyh.mei.ui.screen.setting.component.EnumListPreference
+import com.ljyh.mei.ui.screen.setting.component.ListPreference
 import com.ljyh.mei.ui.screen.setting.component.PreferenceEntry
 import com.ljyh.mei.ui.screen.setting.component.PreferenceSection
 import com.ljyh.mei.ui.screen.setting.component.SwitchPreference
@@ -63,6 +67,12 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
 
     val (appearanceMode, onAppearanceModeChange) = rememberEnumPreference(
         AppearanceModeKey, AppearanceMode.LiquidGlass,
+    )
+    val (couiGlassTier, onCouiGlassTierChange) = rememberEnumPreference(
+        CouiGlassTierKey, CouiGlassTier.Medium,
+    )
+    val (bottomBarCoverTint, onBottomBarCoverTintChange) = rememberPreference(
+        BottomBarCoverTintEnabledKey, false,
     )
 
     val (themeMode, onThemeModeChange) = rememberEnumPreference(ThemeModeKey, ThemeMode.System)
@@ -127,6 +137,26 @@ fun AppearanceSettingsScreen(scrollBehavior: TopAppBarScrollBehavior) {
                     icon = { Icon(Icons.Rounded.Visibility, contentDescription = null) },
                     trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
                     onClick = { navController.navigate(Screen.GlassSettings.route) },
+                )
+            }
+            // 凝光材质档位与 md3music 对齐：默认中档，底栏随封面点缀默认关闭，避免过重。
+            if (appearanceMode == AppearanceMode.ColorOS) {
+                ListPreference(
+                    title = { Text("凝光材质档位") },
+                    titleText = "凝光材质档位",
+                    description = "柔和：一层浅投影 + 淡光晕（默认）",
+                    icon = { Icon(Icons.Rounded.Visibility, contentDescription = null) },
+                    selectedValue = couiGlassTier,
+                    values = CouiGlassTier.entries.toList(),
+                    valueText = { it.label },
+                    onValueSelected = onCouiGlassTierChange,
+                )
+                SwitchPreference(
+                    title = { Text("底栏随封面点缀") },
+                    description = "开启后底栏与迷你播放器随封面主色染色；关闭时用柔和主题色",
+                    icon = { Icon(Icons.Rounded.Palette, null) },
+                    checked = bottomBarCoverTint,
+                    onCheckedChange = onBottomBarCoverTintChange,
                 )
             }
             SwitchPreference(
