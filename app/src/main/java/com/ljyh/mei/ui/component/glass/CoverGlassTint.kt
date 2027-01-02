@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
-import coil3.ImageLoader
+import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -51,6 +51,19 @@ fun normalizeCoverAccent(seed: Color?, dark: Boolean): Color? {
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
+/**
+ * 把净化后的封面强调色压成深色玻璃底色（供深色磨砂面板的染色罩层使用）：
+ * 保留色相，饱和度略提，亮度钳到 0.22~0.28 的深色区间，保证叠在玻璃上后白色前景仍有足够对比度。
+ */
+fun deepCoverTint(accent: Color?): Color? {
+    if (accent == null) return null
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(accent.toArgb(), hsl)
+    hsl[1] = hsl[1].coerceIn(0.42f, 0.72f)
+    hsl[2] = hsl[2].coerceIn(0.22f, 0.28f)
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
 /** 按封面 URL 取主色并写入 [MeiCoverTint]；结果按 URL 缓存，切歌才重新取色。 */
 @Composable
 fun UpdateCoverTint(coverUrl: String?) {
@@ -77,13 +90,14 @@ fun UpdateCoverTint(coverUrl: String?) {
 private val coverTintCache = ConcurrentHashMap<String, Color>()
 
 private suspend fun extractCoverSeed(context: Context, url: String): Color? = runCatching {
-    val loader = ImageLoader(context)
+    // 复用应用级单例 ImageLoader（共享内存/磁盘缓存与网络的 User-Agent 拦截器），
+    // 避免新建默认 ImageLoader 取不到网络封面导致种子一直为 null。
     val request = ImageRequest.Builder(context)
         .data(url)
         .size(ArtworkSize.Small.pixels)
         .allowHardware(false)
         .build()
-    val result = loader.execute(request)
+    val result = context.imageLoader.execute(request)
     if (result !is SuccessResult) return null
     val bitmap = result.image.toBitmap()
     val palette = Palette.from(bitmap).maximumColorCount(16).generate()

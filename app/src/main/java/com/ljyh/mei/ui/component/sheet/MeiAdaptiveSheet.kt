@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.ljyh.mei.ui.component.layout.AppWindowLayout
 import com.ljyh.mei.ui.component.layout.LocalAppWindowLayout
 import com.ljyh.mei.ui.component.glass.MeiCoverTint
+import com.ljyh.mei.ui.component.glass.deepCoverTint
 import com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled
 import com.ljyh.mei.ui.component.glass.MeiGlassSurface
 import com.ljyh.mei.ui.component.glass.normalizeCoverAccent
@@ -226,6 +227,7 @@ fun MeiAdaptiveSheet(
                                                 shape = SquircleShape(28.dp),
                                                 couiDarkOverride = if (darkGlass) true else null,
                                                 couiTintOverride = if (darkGlass) meiSheetDarkGlassTint() else meiSheetGlassTint(),
+                                                couiTintWash = if (darkGlass) meiSheetDarkGlassWash() else null,
                                                 couiAlpha = if (darkGlass) 0.96f else 0.88f,
                                             ) {
                                                 val sheetBody: @Composable () -> Unit = {
@@ -307,6 +309,7 @@ fun MeiAdaptiveSheet(
                                         shape = SquircleShape(28.dp),
                                         couiDarkOverride = if (darkGlass) true else null,
                                         couiTintOverride = if (darkGlass) meiSheetDarkGlassTint() else meiSheetGlassTint(),
+                                        couiTintWash = if (darkGlass) meiSheetDarkGlassWash() else null,
                                         couiAlpha = if (darkGlass) 0.96f else 0.88f,
                                     ) {
                                         if (darkGlass) MeiDarkSheetContent(body) else body()
@@ -333,11 +336,24 @@ private fun meiSheetGlassTint(): Color {
     return lerp(seed, Color.White, if (dark) 0.45f else 0.42f)
 }
 
-/** 深色沉浸弹层：保留封面色相但压暗，避免浅色封面上玻璃发白、白字不可读。 */
+/**
+ * 深色沉浸弹层（ColorOS 凝光）：直接把净化后的封面色相交给 COUI 材质做 themeTint。
+ * 不再预先向黑色混合——COUI 的染色是固定 30% 的保亮度染色，预设得越暗色相越弱。
+ */
 @Composable
 private fun meiSheetDarkGlassTint(): Color {
-    val seed = normalizeCoverAccent(MeiCoverTint.seed, dark = true) ?: MaterialTheme.colorScheme.primary
-    return lerp(seed, Color.Black, 0.62f)
+    return normalizeCoverAccent(MeiCoverTint.seed, dark = true) ?: MaterialTheme.colorScheme.primary
+}
+
+/**
+ * 深色沉浸弹层的封面染色罩层：取压暗后的深色封面主色，叠在玻璃材质上让色相清晰可见；
+ * 亮度钳在深色区间，浅色封面下白色前景仍有足够对比度。灰白封面回落到压暗的主题色。
+ */
+@Composable
+private fun meiSheetDarkGlassWash(): Color {
+    val deep = deepCoverTint(normalizeCoverAccent(MeiCoverTint.seed, dark = true))
+        ?: lerp(MaterialTheme.colorScheme.primary, Color.Black, 0.58f)
+    return deep.copy(alpha = 0.62f)
 }
 
 /** 深色磨砂弹层内的白色前景角色，局部覆盖而不影响外部页面。 */

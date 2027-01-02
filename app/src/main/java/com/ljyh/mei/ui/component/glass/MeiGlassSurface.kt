@@ -16,6 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
@@ -145,6 +146,8 @@ fun MeiGlassSurface(
     shadowElevation: Dp = 2.dp,
     /** 凝光模式专用的染色覆盖（如更多操作面板随封面取色），不传则走底栏默认规则。 */
     couiTintOverride: Color? = null,
+    /** 与 [couiTintOverride] 搭配的封面色罩层：画在玻璃材质之上、前景内容之下，让封面主色清晰可辨。 */
+    couiTintWash: Color? = null,
     /** 凝光面板整体透明度，<1 时能让背后的真实画面透出一点，贴近毛玻璃观感。 */
     couiAlpha: Float = 1f,
     /** 局部覆盖凝光材质的明暗基调（播放页悬浮菜单固定深色磨砂以保证白字可读）。 */
@@ -207,6 +210,21 @@ fun MeiGlassSurface(
                 alpha = couiAlpha,
             ),
         ) {
+            // 封面染色罩层：COUI 材质自带的 themeTint 只有固定 30% 强度，深色背景上色相很弱；
+            // 这里叠一层压暗后的封面色渐变，让面板明显随封面变色，同时白字保持可读。
+            val tintWash = couiTintWash
+            if (tintWash != null) {
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            listOf(
+                                tintWash.copy(alpha = tintWash.alpha * 0.84f),
+                                tintWash,
+                            ),
+                        ),
+                    ),
+                )
+            }
             CompositionLocalProvider(LocalContentColor provides meiGlassContentColor()) { content() }
         }
         return

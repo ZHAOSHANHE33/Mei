@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import com.ljyh.mei.ui.tablet.component.TabletMiniPlayer
+import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.constants.CoverStyle
 import com.ljyh.mei.constants.CoverStyleKey
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,7 @@ import com.ljyh.mei.constants.TabletAnimationStyle
 import com.ljyh.mei.constants.TabletAnimationStyleKey
 import com.ljyh.mei.data.repository.DynamicCover
 import com.ljyh.mei.ui.component.player.*
+import com.ljyh.mei.ui.component.glass.UpdateCoverTint
 import com.ljyh.mei.ui.component.player.controls.PlayerControlsSection
 import com.ljyh.mei.ui.component.player.controls.PlayerActionToolbar
 import com.ljyh.mei.ui.model.PlayerAction
@@ -48,6 +50,7 @@ import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
 import com.ljyh.mei.ui.screen.Screen
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.LyricsAnchor
@@ -73,6 +76,10 @@ internal fun TabletPlayerScreen(
     val liked by container.isLiked
     val dynamic by container.playerViewModel.dynamicCover.collectAsState()
     val coverUrl = metadata?.coverUrl
+    // 凝光模式下同步当前封面主色种子：更多操作面板等玻璃浮层需要它随封面染色。
+    if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
+        UpdateCoverTint(coverUrl)
+    }
     val currentDynamicCover = dynamic?.takeIf { it.songId == metadata?.id }
     val activeDynamicCover = currentDynamicCover.takeIf { sheet.isExpanded }
     val landscapeCover = currentDynamicCover?.takeIf {
