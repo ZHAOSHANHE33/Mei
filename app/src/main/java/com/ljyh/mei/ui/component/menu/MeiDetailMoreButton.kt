@@ -58,7 +58,7 @@ internal fun MeiDetailMoreButton(
         var groupCount = 0
         if (onSearchActiveChange != null) {
             add(MeiMenuAction(searchLabel, Icons.Rounded.Search) {
-                onSearchActiveChange(false)
+                onSearchActiveChange(true)
             })
             groupCount++
         }
@@ -96,7 +96,9 @@ internal fun MeiDetailMoreButton(
         MeiDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            items = menuActions,
+            items = menuActions.map { action ->
+                action.copy(onClick = { expanded = false; action.onClick() })
+            },
             modifier = Modifier.widthIn(min = 184.dp, max = 280.dp),
         )
     }

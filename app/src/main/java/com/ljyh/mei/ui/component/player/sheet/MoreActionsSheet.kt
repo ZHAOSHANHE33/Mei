@@ -32,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -57,8 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.constants.MoreActionOrderKey
 import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
-import com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled
-import com.ljyh.mei.ui.component.glass.MeiGlassSurface
 import com.ljyh.mei.ui.component.player.controls.rememberSleepTimerStatus
 import com.ljyh.mei.ui.component.sheet.MeiAdaptiveSheet
 import com.ljyh.mei.ui.component.sheet.meiSheetContentHeight
@@ -66,7 +63,6 @@ import com.ljyh.mei.ui.component.sheet.rememberMeiAdaptiveSheetState
 import com.ljyh.mei.ui.local.LocalPlayerConnection
 import com.ljyh.mei.ui.model.MoreAction
 import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
-import com.ljyh.mei.ui.theme.SquircleShape
 import com.ljyh.mei.utils.preferences.rememberPreference
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -263,23 +259,15 @@ fun MoreActionsSheet(
             }
         }
     }
-    val sheetContent: @Composable () -> Unit = {
-        // Dialog 是独立窗口，解除采样树标记后即可使用 COUI 凝光玻璃面板。
-        CompositionLocalProvider(LocalMeiInsideCouiSampled provides false) {
-            if (couiGlass) {
-                MeiGlassSurface(modifier = Modifier.fillMaxWidth(), shape = SquircleShape(28.dp)) {
-                    sheetBody()
-                }
-            } else sheetBody()
-        }
-    }
+    val sheetContent: @Composable () -> Unit = { sheetBody() }
     if (embedded) {
         sheetContent()
     } else {
         MeiAdaptiveSheet(
             onDismissRequest = onDismissRequest,
             state = sheetState,
-            containerColor = if (couiGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            glass = couiGlass,
             dismissEnabled = !editing,
             onDismissBlocked = ::leaveEdit,
         ) {

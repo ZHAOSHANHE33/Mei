@@ -33,7 +33,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.ljyh.mei.ui.component.layout.AppWindowLayout
 import com.ljyh.mei.ui.component.layout.LocalAppWindowLayout
+import com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled
+import com.ljyh.mei.ui.component.glass.MeiGlassSurface
 import com.ljyh.mei.ui.component.layout.LocalPhoneLandscape
+import com.ljyh.mei.ui.theme.SquircleShape
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -89,6 +92,8 @@ fun MeiAdaptiveSheet(
     modifier: Modifier = Modifier,
     state: MeiAdaptiveSheetState = rememberMeiAdaptiveSheetState(),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    /** 凝光模式下把整张弹层（含顶部标题栏）作为一块玻璃面板，避免内外分层接缝。 */
+    glass: Boolean = false,
     dismissEnabled: Boolean = true,
     onDismissBlocked: () -> Unit = {},
     onNavigateBack: (() -> Unit)? = null,
@@ -191,17 +196,34 @@ fun MeiAdaptiveSheet(
                         modifier = modifier,
                         scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = bottomState),
                         sheetPeekHeight = 0.dp,
-                        sheetContainerColor = containerColor,
+                        sheetContainerColor = if (glass) Color.Transparent else containerColor,
                         sheetSwipeEnabled = dismissEnabled && !closing,
                         containerColor = Color.Transparent,
-                        sheetDragHandle = {
-                            MeiSheetHeader(false, if (dismissEnabled) navigateBack.value else null, requestClose,
-                                title = compactTitle.takeIf { compactContent })
+                        sheetDragHandle = if (glass) {
+                            {}
+                        } else {
+                            {
+                                MeiSheetHeader(false, if (dismissEnabled) navigateBack.value else null, requestClose,
+                                    title = compactTitle.takeIf { compactContent })
+                            }
                         },
                         sheetContent = {
                             BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding()) {
                                 CompositionLocalProvider(LocalMeiSheetMetrics provides MeiSheetMetrics(maxHeight, presentation)) {
-                                    sharedContent(requestClose)
+                                    val body: @Composable () -> Unit = {
+                                        sharedContent(requestClose)
+                                    }
+                                    if (glass) {
+                                        CompositionLocalProvider(LocalMeiInsideCouiSampled provides false) {
+                                            MeiGlassSurface(Modifier.fillMaxWidth(), shape = SquircleShape(28.dp)) {
+                                                Column {
+                                                    MeiSheetHeader(false, if (dismissEnabled) navigateBack.value else null,
+                                                        requestClose, title = compactTitle.takeIf { compactContent })
+                                                    body()
+                                                }
+                                            }
+                                        }
+                                    } else body()
                                 }
                             }
                         },
@@ -243,23 +265,34 @@ fun MeiAdaptiveSheet(
                                 )
                                 .semantics { paneTitle = "操作面板"; dismiss { requestClose(); true } },
                             shape = RoundedCornerShape(28.dp),
-                            color = containerColor,
+                            color = if (glass) Color.Transparent else containerColor,
                             tonalElevation = 0.dp,
-                            shadowElevation = 8.dp,
+                            shadowElevation = if (glass) 0.dp else 8.dp,
                         ) {
-                            Column {
-                                MeiSheetHeader(
-                                    side = true,
-                                    onBack = if (dismissEnabled) navigateBack.value else null,
-                                    onClose = requestClose,
-                                    title = compactTitle.takeIf { compactSide || compactContent },
-                                )
-                                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = !compactContent)) {
-                                    CompositionLocalProvider(LocalMeiSheetMetrics provides MeiSheetMetrics(maxHeight, presentation)) {
-                                        sharedContent(requestClose)
+                            val body: @Composable () -> Unit = {
+                                Column {
+                                    MeiSheetHeader(
+                                        side = true,
+                                        onBack = if (dismissEnabled) navigateBack.value else null,
+                                        onClose = requestClose,
+                                        title = compactTitle.takeIf { compactSide || compactContent },
+                                    )
+                                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = !compactContent)) {
+                                        CompositionLocalProvider(LocalMeiSheetMetrics provides MeiSheetMetrics(maxHeight, presentation)) {
+                                            sharedContent(requestClose)
+                                        }
                                     }
                                 }
                             }
+                            if (glass) {
+                                CompositionLocalProvider(LocalMeiInsideCouiSampled provides false) {
+                                    MeiGlassSurface(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .then(if (compactContent) Modifier.heightIn(max = compactPanelMaxHeight) else Modifier.fillMaxHeight()),
+                                        shape = SquircleShape(28.dp),
+                                    ) { body() }
+                                }
+                            } else body()
                         }
                     }
                 }
