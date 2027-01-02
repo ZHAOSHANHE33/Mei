@@ -80,7 +80,6 @@ import androidx.core.graphics.toColorInt
 import androidx.media3.common.util.UnstableApi
 import coil3.request.crossfade
 import com.ljyh.mei.constants.AppearanceMode
-import com.ljyh.mei.constants.BottomBarCoverTintEnabledKey
 import com.ljyh.mei.constants.CoverBackgroundEnabledKey
 import com.ljyh.mei.constants.MiniPlayerBarHeight
 import com.ljyh.mei.constants.MiniPlayerCornerRadius
@@ -189,9 +188,9 @@ fun AppleMusicPlayer(
         it.source == DynamicCover.Source.APPLE_MUSIC && it.songId == mediaMetadata?.id
     }?.portraitVariant()
     val coverUrl = mediaMetadata?.coverUrl
-    // 仅在开启「底栏随封面点缀」且处于凝光模式时才解码封面取色，避免每次切歌白白解码图片。
-    val bottomBarCoverTint by rememberPreference(BottomBarCoverTintEnabledKey, false)
-    if (bottomBarCoverTint && LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
+    // 凝光模式下更新封面主色种子：更多操作面板需要它做玻璃染色；
+    // 底栏是否随封面点缀仍由 BottomBarCoverTintEnabledKey 单独控制。
+    if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
         UpdateCoverTint(coverUrl)
     }
     val originalCover by rememberPreference(OriginalCoverKey, defaultValue = false)

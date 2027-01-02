@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
@@ -33,8 +35,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.ljyh.mei.ui.component.layout.AppWindowLayout
 import com.ljyh.mei.ui.component.layout.LocalAppWindowLayout
+import com.ljyh.mei.ui.component.glass.MeiCoverTint
 import com.ljyh.mei.ui.component.glass.LocalMeiInsideCouiSampled
 import com.ljyh.mei.ui.component.glass.MeiGlassSurface
+import com.ljyh.mei.ui.component.glass.normalizeCoverAccent
 import com.ljyh.mei.ui.component.layout.LocalPhoneLandscape
 import com.ljyh.mei.ui.theme.SquircleShape
 import com.ljyh.mei.ui.motion.PlayerMotionSpec
@@ -215,7 +219,12 @@ fun MeiAdaptiveSheet(
                                     }
                                     if (glass) {
                                         CompositionLocalProvider(LocalMeiInsideCouiSampled provides false) {
-                                            MeiGlassSurface(Modifier.fillMaxWidth(), shape = SquircleShape(28.dp)) {
+                                            MeiGlassSurface(
+                                                Modifier.fillMaxWidth(),
+                                                shape = SquircleShape(28.dp),
+                                                couiTintOverride = meiSheetGlassTint(),
+                                                couiAlpha = 0.88f,
+                                            ) {
                                                 Column {
                                                     MeiSheetHeader(false, if (dismissEnabled) navigateBack.value else null,
                                                         requestClose, title = compactTitle.takeIf { compactContent })
@@ -290,6 +299,8 @@ fun MeiAdaptiveSheet(
                                         modifier = Modifier.fillMaxWidth()
                                             .then(if (compactContent) Modifier.heightIn(max = compactPanelMaxHeight) else Modifier.fillMaxHeight()),
                                         shape = SquircleShape(28.dp),
+                                        couiTintOverride = meiSheetGlassTint(),
+                                        couiAlpha = 0.88f,
                                     ) { body() }
                                 }
                             } else body()
@@ -299,6 +310,18 @@ fun MeiAdaptiveSheet(
             }
         }
     }
+}
+
+/**
+ * 弹层玻璃染色：取当前封面主色并淡化到柔和的粉彩色，避免 COUI 材质采样不到播放页
+ * 时整片发白；没有封面时回落到主题色。与 md3music 的封面点缀思路一致。
+ */
+@Composable
+private fun meiSheetGlassTint(): Color {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val seed = normalizeCoverAccent(MeiCoverTint.seed, dark) ?: colors.primary
+    return lerp(seed, Color.White, if (dark) 0.45f else 0.42f)
 }
 
 @Composable

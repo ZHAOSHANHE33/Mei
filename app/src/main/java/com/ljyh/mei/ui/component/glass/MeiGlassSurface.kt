@@ -143,6 +143,10 @@ fun MeiGlassSurface(
     tintColor: Color? = null,
     solidColor: Color? = null,
     shadowElevation: Dp = 2.dp,
+    /** 凝光模式专用的染色覆盖（如更多操作面板随封面取色），不传则走底栏默认规则。 */
+    couiTintOverride: Color? = null,
+    /** 凝光面板整体透明度，<1 时能让背后的真实画面透出一点，贴近毛玻璃观感。 */
+    couiAlpha: Float = 1f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -183,10 +187,12 @@ fun MeiGlassSurface(
         // 让底栏/迷你播放器接近 md3music 中档位的清透观感；开启点缀时才用净化后的封面主色。
         val tier by rememberEnumPreference(CouiGlassTierKey, CouiGlassTier.Medium)
         val coverTintEnabled by rememberPreference(BottomBarCoverTintEnabledKey, false)
-        val tintSeed = if (coverTintEnabled) {
-            normalizeCoverAccent(MeiCoverTint.seed, dark) ?: colors.primary
-        } else colors.primary
-        val couiTint = lerp(tintSeed, Color.White, if (dark) 0.55f else 0.82f)
+        val couiTint = couiTintOverride ?: run {
+            val tintSeed = if (coverTintEnabled) {
+                normalizeCoverAccent(MeiCoverTint.seed, dark) ?: colors.primary
+            } else colors.primary
+            lerp(tintSeed, Color.White, if (dark) 0.55f else 0.82f)
+        }
         val (couiMaterial, couiShadow) = meiCouiGlassMaterial(dark, tier, couiTint)
         Box(
             modifier = modifier.couiGlassPanel(
@@ -196,6 +202,7 @@ fun MeiGlassSurface(
                 shape = couiShape,
                 material = couiMaterial,
                 shadow = couiShadow,
+                alpha = couiAlpha,
             ),
         ) {
             CompositionLocalProvider(LocalContentColor provides meiGlassContentColor()) { content() }
