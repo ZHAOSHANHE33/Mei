@@ -23,12 +23,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
+import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.constants.DownloadPathKey
 import com.ljyh.mei.constants.DownloadQuality
 import com.ljyh.mei.constants.DownloadQualityKey
 import com.ljyh.mei.data.model.domain.MediaMetadata
 import com.ljyh.mei.download.DownloadManager
 import com.ljyh.mei.ui.component.dialog.DownloadConfirmDialog
+import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
 import com.ljyh.mei.ui.component.player.sheet.LyricSourceSheet
 import com.ljyh.mei.ui.component.player.sheet.LyricStyleSheet
 import com.ljyh.mei.ui.component.player.sheet.MoreActionsSheet
@@ -49,6 +51,7 @@ import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.model.LyricSelectionState
 import com.ljyh.mei.ui.model.MoreAction
 import com.ljyh.mei.ui.screen.Screen
+import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
 
@@ -80,6 +83,8 @@ fun CommonOverlayHandler(
     val requestedDownload by overlayHandler.downloadRequest
     val overlay = overlayHandler.currentOverlayValue
     val isSheet = overlay != OverlayState.None && overlay !is OverlayState.TrackActionMenu
+    val couiGlass = LocalMeiAppearanceMode.current == AppearanceMode.ColorOS &&
+        LocalMeiCouiBackdrop.current != null
     val moreEditing = remember { mutableStateOf(false) }
     LaunchedEffect(overlay) {
         if (overlay != OverlayState.MoreAction) moreEditing.value = false
@@ -98,6 +103,7 @@ fun CommonOverlayHandler(
         MeiAdaptiveSheet(
             onDismissRequest = overlayHandler::dismiss,
             modifier = modifier,
+            glass = couiGlass,
             dismissEnabled = !(overlay == OverlayState.MoreAction && moreEditing.value),
             onDismissBlocked = { moreEditing.value = false },
             onNavigateBack = if (overlayHandler.canGoBack) overlayHandler::goBack else null,
