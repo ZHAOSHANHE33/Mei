@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -74,19 +73,26 @@ fun MeiPlayerMorePopup(
             MeiGlassSurface(
                 modifier = Modifier.width(popupWidthDp).height(popupHeightDp),
                 shape = SquircleShape(28.dp),
+                // 固定深色磨砂 + 压暗的封面色相：浅色封面下白字也能清晰可读，
+                // 高不透明度避免背后的封面文字/歌词穿透出来。
+                couiDarkOverride = true,
                 couiTintOverride = anchoredPopupTint(),
-                couiAlpha = 0.85f,
+                couiAlpha = 0.96f,
             ) {
-                // 图3 的悬浮菜单在彩色玻璃上是白色前景，局部覆盖颜色角色而不影响外部页面。
+                // 图3 的悬浮菜单在深色彩色玻璃上是白色前景，局部覆盖颜色角色而不影响外部页面。
                 val scheme = MaterialTheme.colorScheme
                 MaterialTheme(
                     colorScheme = scheme.copy(
                         onSurface = Color.White,
-                        onSurfaceVariant = Color.White.copy(alpha = 0.85f),
+                        onSurfaceVariant = Color.White.copy(alpha = 0.86f),
                         surface = Color.Transparent,
+                        surfaceVariant = Color.Transparent,
                         surfaceContainer = Color.Transparent,
-                        surfaceContainerHigh = Color.White.copy(alpha = 0.16f),
-                        outlineVariant = Color.White.copy(alpha = 0.20f),
+                        surfaceContainerLowest = Color.Transparent,
+                        surfaceContainerLow = Color.Transparent,
+                        surfaceContainerHigh = Color.White.copy(alpha = 0.14f),
+                        surfaceContainerHighest = Color.White.copy(alpha = 0.18f),
+                        outlineVariant = Color.White.copy(alpha = 0.22f),
                     ),
                 ) {
                     CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
@@ -101,8 +107,7 @@ fun MeiPlayerMorePopup(
 @Composable
 private fun anchoredPopupTint(): Color {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < 0.5f
-    val seed = normalizeCoverAccent(MeiCoverTint.seed, dark) ?: colors.primary
-    // 淡化少量以保留封面色相，同时给白色文字留出对比度。
-    return lerp(seed, if (dark) Color.Black else Color.White, if (dark) 0.22f else 0.18f)
+    val seed = normalizeCoverAccent(MeiCoverTint.seed, dark = true) ?: colors.primary
+    // 保留封面色相但压暗到深色磨砂，确保白色文字在任意浅色封面上都有足够对比度。
+    return lerp(seed, Color.Black, 0.62f)
 }

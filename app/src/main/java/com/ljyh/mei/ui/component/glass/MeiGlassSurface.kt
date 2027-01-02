@@ -147,11 +147,13 @@ fun MeiGlassSurface(
     couiTintOverride: Color? = null,
     /** 凝光面板整体透明度，<1 时能让背后的真实画面透出一点，贴近毛玻璃观感。 */
     couiAlpha: Float = 1f,
+    /** 局部覆盖凝光材质的明暗基调（播放页悬浮菜单固定深色磨砂以保证白字可读）。 */
+    couiDarkOverride: Boolean? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val appearance = LocalMeiGlassAppearance.current.normalized()
-    val dark = colors.surface.luminance() < 0.5f
+    val dark = couiDarkOverride ?: (colors.surface.luminance() < 0.5f)
     // 凝光模式下把胶囊/圆形浮层换成连续曲率版本（Haze 光学仅支持 RoundedCornerShape，
     // squircle 浮层自动回退为实色凝光表面，与 ColorOS 原生浮层观感一致）。
     val clipShape = if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS && shape === CircleShape) {
