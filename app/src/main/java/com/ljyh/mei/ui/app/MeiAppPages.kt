@@ -29,6 +29,7 @@ import com.ljyh.mei.ui.motion.LocalMeiSharedTransitionScope
 import com.ljyh.mei.ui.motion.PageNavigationMotion
 import com.ljyh.mei.ui.motion.rememberReducedMotion
 import com.ljyh.mei.ui.screen.navigationBuilder
+import com.ljyh.mei.utils.preferences.rememberEnumPreference
 import com.ljyh.mei.utils.preferences.rememberPreference
 
 /** Inputs change with the chrome; the movable host retains its own page composition. */
