@@ -36,11 +36,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ljyh.mei.ui.component.player.rememberPlayerDisplayTitle
@@ -69,7 +70,7 @@ fun Title(
      */
     onCoverActionBounds: (Rect) -> Unit = {},
     /** 「更多」按钮在窗口中的位置，供悬浮玻璃菜单锚定弹出。 */
-    onMoreBounds: (IntRect) -> Unit = {},
+    onMoreBounds: (Rect) -> Unit = {},
 ) {
     val shadowStyle = if (needShadow) Shadow(
         color = Color.Black.copy(alpha = 0.5f),

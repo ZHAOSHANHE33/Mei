@@ -129,6 +129,8 @@ import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.ui.theme.LocalMeiDarkTheme
 import com.ljyh.mei.ui.theme.LocalPlayerLightStatusBar
 import kotlin.math.min
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntRect
 
 
 private val PlayerBackgroundSeamOverlap = 1.dp
@@ -847,7 +849,12 @@ fun AppleMusicPlayer(
                                 isLiked = isLiked,
                                 onLikeClick = { mediaMetadata?.let { stateContainer.playerViewModel.like(it.id.toString()) } },
                                 onMoreClick = { overlayHandler.showMoreAction() },
-                                onMoreBounds = { overlayHandler.moreActionAnchor = it },
+                                onMoreBounds = { rect ->
+                                    overlayHandler.moreActionAnchor = IntRect(
+                                        rect.left.roundToInt(), rect.top.roundToInt(),
+                                        rect.right.roundToInt(), rect.bottom.roundToInt(),
+                                    )
+                                },
                                 onTitleClick = {
                                     mediaMetadata?.let {
                                         overlayHandler.showAlbumArtist(
@@ -902,7 +909,12 @@ fun AppleMusicPlayer(
                                         isLiked = isLiked,
                                         onLikeClick = { stateContainer.playerViewModel.like(it.id.toString()) },
                                         onMoreClick = { overlayHandler.showMoreAction() },
-                                onMoreBounds = { overlayHandler.moreActionAnchor = it },
+                                onMoreBounds = { rect ->
+                                    overlayHandler.moreActionAnchor = IntRect(
+                                        rect.left.roundToInt(), rect.top.roundToInt(),
+                                        rect.right.roundToInt(), rect.bottom.roundToInt(),
+                                    )
+                                },
                                         onTitleClick = {
                                             overlayHandler.showAlbumArtist(
                                                 album = it.album,
