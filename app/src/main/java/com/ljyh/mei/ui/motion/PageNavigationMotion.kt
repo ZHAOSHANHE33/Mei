@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigationevent.NavigationEvent
 import com.ljyh.mei.constants.PageTransitionSpeed
@@ -95,8 +96,8 @@ class PageNavigationMotion(
         when (predictiveStyle) {
             PredictiveBackStyle.Off -> enter(scope, isPop = true)
             PredictiveBackStyle.Slide -> slideInHorizontally(
-                initialOffset = { (sign * it / 20f).toInt() },
-                animationSpec = followFinger<Int>(),
+                animationSpec = followFinger<IntOffset>(),
+                initialOffsetX = { (sign * it / 20f).toInt() },
             ) + scaleIn(initialScale = 0.94f, animationSpec = followFinger<Float>()) +
                 fadeIn(animationSpec = followFinger<Float>())
             PredictiveBackStyle.Classic -> scaleIn(initialScale = 0.96f, animationSpec = followFinger<Float>()) +
@@ -115,12 +116,12 @@ class PageNavigationMotion(
         when (predictiveStyle) {
             PredictiveBackStyle.Off -> exit(scope, isPop = true)
             PredictiveBackStyle.Slide -> slideOutHorizontally(
-                targetOffset = { (sign * it * 3f / 4f).toInt() },
-                animationSpec = followFinger<Int>(),
+                animationSpec = followFinger<IntOffset>(),
+                targetOffsetX = { (sign * it * 3f / 4f).toInt() },
             ) + fadeOut(targetAlpha = 0.35f, animationSpec = followFinger<Float>())
             PredictiveBackStyle.Classic -> slideOutHorizontally(
-                targetOffset = { (sign * it / 8f).toInt() },
-                animationSpec = followFinger<Int>(),
+                animationSpec = followFinger<IntOffset>(),
+                targetOffsetX = { (sign * it / 8f).toInt() },
             ) + scaleOut(targetScale = 0.94f, animationSpec = followFinger<Float>()) +
                 fadeOut(targetAlpha = 0.45f, animationSpec = followFinger<Float>())
             PredictiveBackStyle.Zoom -> scaleOut(targetScale = 0.86f, animationSpec = followFinger<Float>()) +
