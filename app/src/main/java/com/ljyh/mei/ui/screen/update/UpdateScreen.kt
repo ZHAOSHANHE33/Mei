@@ -18,9 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.InstallMobile
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -264,7 +264,7 @@ fun UpdateScreen(viewModel: UpdateViewModel = hiltViewModel()) {
     }
 }
 
-/** 顶部渐变横幅：应用名与标语放左下角，右侧半透明更新图标做装饰。 */
+/** 顶部渐变横幅：应用名与标语放左下角，右侧半透明音符做装饰。 */
 @Composable
 private fun UpdateBanner() {
     val gradient = Brush.linearGradient(
@@ -281,10 +281,10 @@ private fun UpdateBanner() {
             .background(gradient),
     ) {
         Icon(
-            Icons.Rounded.SystemUpdate,
+            Icons.Rounded.MusicNote,
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.20f),
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 18.dp).size(92.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 22.dp).size(104.dp),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp)) {
             Text(
@@ -296,7 +296,7 @@ private fun UpdateBanner() {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "凝光播放，多镜像加速更新",
+                "专注听歌的凝光音乐播放器",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.86f),

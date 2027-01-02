@@ -79,7 +79,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.toColorInt
 import androidx.media3.common.util.UnstableApi
 import coil3.request.crossfade
-import com.ljyh.mei.constants.AppearanceMode
 import com.ljyh.mei.constants.CoverBackgroundEnabledKey
 import com.ljyh.mei.constants.MiniPlayerBarHeight
 import com.ljyh.mei.constants.MiniPlayerCornerRadius
@@ -93,7 +92,6 @@ import com.ljyh.mei.ui.component.player.LocalPlayerForegroundColor
 import com.ljyh.mei.ui.component.player.playerForegroundForBackground
 import com.ljyh.mei.ui.component.player.LyricScreen
 import com.ljyh.mei.ui.component.player.MiniPlayerBarContent
-import com.ljyh.mei.ui.component.glass.UpdateCoverTint
 import com.ljyh.mei.ui.component.player.PlayerCommentsContent
 import com.ljyh.mei.ui.component.player.controls.PlayerControlsSection
 import com.ljyh.mei.ui.component.player.cover.CoverEdgeExtensionBackdrop
@@ -125,7 +123,6 @@ import com.ljyh.mei.utils.image.CoverExtensionMode
 import com.ljyh.mei.utils.image.rememberPlayerArtworkRequest
 import com.ljyh.mei.constants.OriginalCoverKey
 import com.ljyh.mei.utils.preferences.rememberPreference
-import com.ljyh.mei.ui.theme.LocalMeiAppearanceMode
 import com.ljyh.mei.ui.theme.LocalMeiDarkTheme
 import com.ljyh.mei.ui.theme.LocalPlayerLightStatusBar
 import kotlin.math.min
@@ -190,11 +187,6 @@ fun AppleMusicPlayer(
         it.source == DynamicCover.Source.APPLE_MUSIC && it.songId == mediaMetadata?.id
     }?.portraitVariant()
     val coverUrl = mediaMetadata?.coverUrl
-    // 凝光模式下更新封面主色种子：更多操作面板需要它做玻璃染色；
-    // 底栏是否随封面点缀仍由 BottomBarCoverTintEnabledKey 单独控制。
-    if (LocalMeiAppearanceMode.current == AppearanceMode.ColorOS) {
-        UpdateCoverTint(coverUrl)
-    }
     val originalCover by rememberPreference(OriginalCoverKey, defaultValue = false)
     val coverBackgroundEnabled by rememberPreference(CoverBackgroundEnabledKey, defaultValue = false)
     val coverEdgeArtwork = if (

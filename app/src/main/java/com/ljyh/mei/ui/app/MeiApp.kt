@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import com.ljyh.mei.di.AppDatabase
 import com.ljyh.mei.di.repository.ColorRepository
 import com.ljyh.mei.ui.component.glass.LocalMeiGlassAppearance
 import com.ljyh.mei.ui.component.glass.LocalMeiGlassEnabled
+import com.ljyh.mei.ui.component.glass.UpdateCoverTint
 import com.ljyh.mei.ui.component.layout.AppWindowLayout
 import com.ljyh.mei.ui.component.layout.LocalAppWindowLayout
 import com.ljyh.mei.ui.component.layout.appWindowLayout
@@ -89,6 +91,12 @@ fun MeiApp(
             .getOrDefault(Color(0xFF0061A4))
     }
     val playerConnection = rememberPlayerConnection(context, database)
+    // ColorOS 凝光：在应用根部统一维护当前封面主色种子（切歌即更新），
+    // 底栏、迷你播放条、播放器弹层与更多操作面板共用；非凝光模式不解码取色。
+    val tintCoverUrl = playerConnection?.service?.currentMediaMetadata?.collectAsState()?.value?.coverUrl
+    if (appearanceMode == AppearanceMode.ColorOS) {
+        UpdateCoverTint(tintCoverUrl)
+    }
 
     val targetThemeColor = rememberPlayerThemeColor(
         context = context,

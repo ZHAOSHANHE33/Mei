@@ -80,20 +80,27 @@ class SquircleShape private constructor(
         bottomStart: Float,
         layoutDirection: LayoutDirection,
     ): Outline {
-        if (topStart <= 0f && topEnd <= 0f && bottomEnd <= 0f && bottomStart <= 0f) {
+        // 与 RoundedCornerShape 一致：圆角半径不超过短边的一半，
+        // 否则小尺寸面板（如 24dp 圆角落在 40dp 高的胶囊上）角落曲线会画歪。
+        val maxRadius = minOf(size.width, size.height).coerceAtLeast(0f) / 2f
+        val ts = topStart.coerceIn(0f, maxRadius)
+        val te = topEnd.coerceIn(0f, maxRadius)
+        val be = bottomEnd.coerceIn(0f, maxRadius)
+        val bs = bottomStart.coerceIn(0f, maxRadius)
+        if (ts <= 0f && te <= 0f && be <= 0f && bs <= 0f) {
             return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
         }
         val m = 2f + smoothing.coerceIn(0f, 1f) * 3.5f
         val path = Path().apply {
-            moveTo(topStart, 0f)
-            lineTo(size.width - topEnd, 0f)
-            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), topEnd, m)
-            lineTo(size.width, size.height - bottomEnd)
-            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), bottomEnd, m)
-            lineTo(bottomStart, size.height)
-            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), bottomStart, m)
-            lineTo(0f, topStart)
-            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), topStart, m)
+            moveTo(ts, 0f)
+            lineTo(size.width - te, 0f)
+            drawCorner(this, Offset(size.width, 0f), Offset(-1f, 0f), Offset(0f, 1f), te, m)
+            lineTo(size.width, size.height - be)
+            drawCorner(this, Offset(size.width, size.height), Offset(0f, -1f), Offset(-1f, 0f), be, m)
+            lineTo(bs, size.height)
+            drawCorner(this, Offset(0f, size.height), Offset(1f, 0f), Offset(0f, -1f), bs, m)
+            lineTo(0f, ts)
+            drawCorner(this, Offset(0f, 0f), Offset(0f, 1f), Offset(1f, 0f), ts, m)
             close()
         }
         return Outline.Generic(path)
