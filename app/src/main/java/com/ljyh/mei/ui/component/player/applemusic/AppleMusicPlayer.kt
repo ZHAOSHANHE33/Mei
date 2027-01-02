@@ -847,6 +847,7 @@ fun AppleMusicPlayer(
                                 isLiked = isLiked,
                                 onLikeClick = { mediaMetadata?.let { stateContainer.playerViewModel.like(it.id.toString()) } },
                                 onMoreClick = { overlayHandler.showMoreAction() },
+                                onMoreBounds = { overlayHandler.moreActionAnchor = it },
                                 onTitleClick = {
                                     mediaMetadata?.let {
                                         overlayHandler.showAlbumArtist(
@@ -901,6 +902,7 @@ fun AppleMusicPlayer(
                                         isLiked = isLiked,
                                         onLikeClick = { stateContainer.playerViewModel.like(it.id.toString()) },
                                         onMoreClick = { overlayHandler.showMoreAction() },
+                                onMoreBounds = { overlayHandler.moreActionAnchor = it },
                                         onTitleClick = {
                                             overlayHandler.showAlbumArtist(
                                                 album = it.album,

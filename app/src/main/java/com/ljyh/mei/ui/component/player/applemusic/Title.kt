@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ljyh.mei.ui.component.player.rememberPlayerDisplayTitle
@@ -67,6 +68,8 @@ fun Title(
      * 即使胶囊本身被子树里的图层吃掉点击，也能从根节点按坐标兜底。
      */
     onCoverActionBounds: (Rect) -> Unit = {},
+    /** 「更多」按钮在窗口中的位置，供悬浮玻璃菜单锚定弹出。 */
+    onMoreBounds: (IntRect) -> Unit = {},
 ) {
     val shadowStyle = if (needShadow) Shadow(
         color = Color.Black.copy(alpha = 0.5f),
@@ -174,6 +177,7 @@ fun Title(
 
             PlayerControlButton(
                 onClick = onMoreClick,
+                modifier = Modifier.onGloballyPositioned { onMoreBounds(it.boundsInWindow()) },
                 foreground = iconColor,
             ) {
                 Icon(

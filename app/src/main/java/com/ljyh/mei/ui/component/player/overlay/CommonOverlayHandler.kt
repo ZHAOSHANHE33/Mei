@@ -21,6 +21,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
 import com.ljyh.mei.constants.AppearanceMode
@@ -33,6 +34,7 @@ import com.ljyh.mei.ui.component.dialog.DownloadConfirmDialog
 import com.ljyh.mei.ui.component.glass.LocalMeiCouiBackdrop
 import com.ljyh.mei.ui.component.player.sheet.LyricSourceSheet
 import com.ljyh.mei.ui.component.player.sheet.LyricStyleSheet
+import com.ljyh.mei.ui.component.player.sheet.MeiPlayerMorePopup
 import com.ljyh.mei.ui.component.player.sheet.MoreActionsSheet
 import com.ljyh.mei.ui.component.player.sheet.MusicQualitySheet
 import com.ljyh.mei.ui.component.player.sheet.PlayerActionSettingsSheet
@@ -85,6 +87,13 @@ fun CommonOverlayHandler(
     val isSheet = overlay != OverlayState.None && overlay !is OverlayState.TrackActionMenu
     val couiGlass = LocalMeiAppearanceMode.current == AppearanceMode.ColorOS &&
         LocalMeiCouiBackdrop.current != null
+    val moreAnchor = overlayHandler.moreActionAnchor
+    // 手机竖屏点击右下角「更多」时，在按钮位置弹出锚定悬浮玻璃菜单（对齐图3）；
+    // 平板/横屏仍走整片侧栏弹层。
+    val useAnchoredMorePopup = overlay == OverlayState.MoreAction &&
+        moreAnchor != null && couiGlass &&
+        LocalConfiguration.current.smallestScreenWidthDp < 600 &&
+        !com.ljyh.mei.ui.component.layout.LocalPhoneLandscape.current
     val moreEditing = remember { mutableStateOf(false) }
     LaunchedEffect(overlay) {
         if (overlay != OverlayState.MoreAction) moreEditing.value = false
@@ -98,7 +107,20 @@ fun CommonOverlayHandler(
         }
     }
 
-    if (isSheet) {
+    if (useAnchoredMorePopup) {
+        MeiPlayerMorePopup(
+            anchor = moreAnchor,
+            onDismiss = overlayHandler::dismiss,
+        ) {
+            MoreActionsSheet(
+                onDismissRequest = overlayHandler::dismiss,
+                onActionClick = overlayHandler::handleMoreAction,
+                embedded = true,
+                editingState = moreEditing,
+                showLyrics = overlayHandler.showsInlinePanels,
+            )
+        }
+    } else if (isSheet) {
         val returning = overlayHandler.isReturning
         MeiAdaptiveSheet(
             onDismissRequest = overlayHandler::dismiss,

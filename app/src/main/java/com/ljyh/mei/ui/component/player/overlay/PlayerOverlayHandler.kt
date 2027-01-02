@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
+import androidx.compose.ui.unit.IntRect
 import androidx.navigation.NavController
 import com.ljyh.mei.data.model.domain.MediaMetadata
 import com.ljyh.mei.data.model.room.Playlist
@@ -112,7 +113,11 @@ class PlayerOverlayHandler(
     /**
      * 显示更多操作弹窗
      */
-    fun showMoreAction() {
+    /** 「更多」按钮的窗口坐标，供悬浮玻璃菜单锚定弹出；空时退回整片弹层。 */
+    var moreActionAnchor by mutableStateOf<IntRect?>(null)
+
+    fun showMoreAction(anchor: IntRect? = null) {
+        if (anchor != null) moreActionAnchor = anchor
         show(OverlayState.MoreAction)
     }
 
