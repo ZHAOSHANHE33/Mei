@@ -98,6 +98,8 @@ fun MeiAdaptiveSheet(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     /** 凝光模式下把整张弹层（含顶部标题栏）作为一块玻璃面板，避免内外分层接缝。 */
     glass: Boolean = false,
+    /** 播放页等深色沉浸场景：弹层固定深色磨砂 + 白色前景，保证浅色封面下文字仍可读。 */
+    darkGlass: Boolean = false,
     dismissEnabled: Boolean = true,
     onDismissBlocked: () -> Unit = {},
     onNavigateBack: (() -> Unit)? = null,
@@ -222,14 +224,18 @@ fun MeiAdaptiveSheet(
                                             MeiGlassSurface(
                                                 Modifier.fillMaxWidth(),
                                                 shape = SquircleShape(28.dp),
-                                                couiTintOverride = meiSheetGlassTint(),
-                                                couiAlpha = 0.88f,
+                                                couiDarkOverride = if (darkGlass) true else null,
+                                                couiTintOverride = if (darkGlass) meiSheetDarkGlassTint() else meiSheetGlassTint(),
+                                                couiAlpha = if (darkGlass) 0.96f else 0.88f,
                                             ) {
-                                                Column {
-                                                    MeiSheetHeader(false, if (dismissEnabled) navigateBack.value else null,
-                                                        requestClose, title = compactTitle.takeIf { compactContent })
-                                                    body()
+                                                val sheetBody: @Composable () -> Unit = {
+                                                    Column {
+                                                        MeiSheetHeader(false, if (dismissEnabled) navigateBack.value else null,
+                                                            requestClose, title = compactTitle.takeIf { compactContent })
+                                                        body()
+                                                    }
                                                 }
+                                                if (darkGlass) MeiDarkSheetContent(sheetBody) else sheetBody()
                                             }
                                         }
                                     } else body()
@@ -299,9 +305,12 @@ fun MeiAdaptiveSheet(
                                         modifier = Modifier.fillMaxWidth()
                                             .then(if (compactContent) Modifier.heightIn(max = compactPanelMaxHeight) else Modifier.fillMaxHeight()),
                                         shape = SquircleShape(28.dp),
-                                        couiTintOverride = meiSheetGlassTint(),
-                                        couiAlpha = 0.88f,
-                                    ) { body() }
+                                        couiDarkOverride = if (darkGlass) true else null,
+                                        couiTintOverride = if (darkGlass) meiSheetDarkGlassTint() else meiSheetGlassTint(),
+                                        couiAlpha = if (darkGlass) 0.96f else 0.88f,
+                                    ) {
+                                        if (darkGlass) MeiDarkSheetContent(body) else body()
+                                    }
                                 }
                             } else body()
                         }
@@ -322,6 +331,37 @@ private fun meiSheetGlassTint(): Color {
     val dark = colors.surface.luminance() < 0.5f
     val seed = normalizeCoverAccent(MeiCoverTint.seed, dark) ?: colors.primary
     return lerp(seed, Color.White, if (dark) 0.45f else 0.42f)
+}
+
+/** 深色沉浸弹层：保留封面色相但压暗，避免浅色封面上玻璃发白、白字不可读。 */
+@Composable
+private fun meiSheetDarkGlassTint(): Color {
+    val seed = normalizeCoverAccent(MeiCoverTint.seed, dark = true) ?: MaterialTheme.colorScheme.primary
+    return lerp(seed, Color.Black, 0.62f)
+}
+
+/** 深色磨砂弹层内的白色前景角色，局部覆盖而不影响外部页面。 */
+@Composable
+private fun MeiDarkSheetContent(content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    MaterialTheme(
+        colorScheme = scheme.copy(
+            onSurface = Color.White,
+            onSurfaceVariant = Color.White.copy(alpha = 0.86f),
+            surface = Color.Transparent,
+            surfaceVariant = Color.Transparent,
+            surfaceContainer = Color.Transparent,
+            surfaceContainerLowest = Color.Transparent,
+            surfaceContainerLow = Color.Transparent,
+            surfaceContainerHigh = Color.White.copy(alpha = 0.14f),
+            surfaceContainerHighest = Color.White.copy(alpha = 0.18f),
+            outlineVariant = Color.White.copy(alpha = 0.22f),
+        ),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            content()
+        }
+    }
 }
 
 @Composable

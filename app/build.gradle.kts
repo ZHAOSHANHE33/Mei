@@ -25,7 +25,7 @@ android {
         applicationId = "com.ljyh.mei"
         minSdk = 35
         targetSdk = 37
-        versionCode = 49
+        versionCode = 50
         versionName = "3.2.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
